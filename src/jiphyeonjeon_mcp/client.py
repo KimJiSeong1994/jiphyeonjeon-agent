@@ -96,8 +96,9 @@ class JiphyeonjeonClient:
     ) -> Any:
         """POST JSON body to ``path``, return parsed JSON or raise ``McpError``.
 
-        ``timeout`` overrides ``Settings.timeout`` for this one call only — use
-        for long-running endpoints (curriculum generate, deep review start).
+        ``timeout`` raises the timeout for this one call to at least that value —
+        use for long-running endpoints (curriculum generate, full-pipeline search).
+        It never lowers a longer ``Settings.timeout``.
         """
         response = await self._request(
             "POST",
@@ -156,9 +157,11 @@ class JiphyeonjeonClient:
         headers = invocation_headers()
         if headers:
             kwargs["headers"] = headers
-        effective_timeout = timeout if timeout is not None else self._settings.timeout
+        # Per-call timeouts exist to extend slow endpoints, so they never shorten a
+        # longer timeout the user configured.
+        effective_timeout = max(timeout or 0.0, self._settings.timeout)
         if timeout is not None:
-            kwargs["timeout"] = timeout
+            kwargs["timeout"] = effective_timeout
         try:
             response = await self._client.request(method, path, **kwargs)
         except httpx.TimeoutException as exc:

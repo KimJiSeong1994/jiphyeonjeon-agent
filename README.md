@@ -24,7 +24,7 @@
 
 - **Claude 대화 한 번으로 집현전 6개 소스 검색 (arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean) 부터 딥리뷰·북마크·커리큘럼까지** — 자연어로 "GraphRAG 논문 5개 찾아서 리뷰해줘" 하면 자동 실행
 - **내 집현전 계정 권한 그대로** — 북마크·리뷰 기록은 내 것만 보이고 수정됨
-- **12개 도구 + 7개 스킬** — Claude가 자연어 요청을 자동으로 매핑하는 에이전트 인터페이스
+- **12개 도구 + 8개 스킬** — Claude가 자연어 요청을 자동으로 매핑하는 에이전트 인터페이스
 - **집현전 버전에 맞춰 노출 도구 집합 자동 조정** — capability negotiation으로 호환성 보장
 - **로컬 머신 stdio — 외부 서버·OAuth 셋업 없이 즉시 동작**
 
@@ -114,7 +114,7 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 | `create_blog_draft` | 블로그 초안 작성 (admin 권한) | `POST /api/blog/posts` |
 | `update_blog_draft` | 기존 블로그 초안 부분 수정 (항상 비공개 유지) | `PUT /api/blog/posts/{id}` |
 
-### Skills (7)
+### Skills (8)
 
 스킬은 여러 도구를 조합해 복잡한 워크플로우를 자동 실행합니다. `make install-skills`로 설치하면 트리거 키워드가 자동 인식됩니다.
 
@@ -122,6 +122,7 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 |------|-------|------|
 | `/jh:setup` | "집현전 agent 설치", "jiphyeonjeon setup" | 집현전 로그인 → JWT 발급 → Claude MCP 등록 → 스킬 복사 |
 | `/jh:review-paper` | "딥리뷰", "deep review", "review this paper" | search → start_review → 폴링 → 리뷰 표시 |
+| `/jh:find-papers` | "논문 찾아줘", "find papers", "이런 조건의 논문" | 조건 정리 → 검색 → 조건별 확인 → 부족하면 재검색(최대 3회) |
 | `/jh:build-curriculum` | "커리큘럼", "study plan", "학습 경로" | 주제·난이도 입력 → 커리큘럼 생성 |
 | `/jh:daily-digest` | "오늘 논문", "digest", "브리핑", "daily update" | 북마크 기반 일일 브리핑 생성 |
 | `/jh:explore` | "관련 논문", "citation tree", "more like this" | 특정 논문 주변 인용 그래프 탐색 |
@@ -223,7 +224,9 @@ Claude Code (stdio)
 각 도구의 파라미터 및 반환값:
 
 ### search_papers
-- **params**: `query` (필수, min 1자), `max_results` (1-50, 기본 10), `sources` (arxiv/google_scholar/openalex/dblp/connected_papers/openalex_korean, 선택), `year_start` (int, 선택), `year_end` (int, 선택), `fast_mode` (bool, 기본 true)
+- **params**: `query` (필수, min 1자), `max_results` (1-50, 기본 10), `sources` (arxiv/google_scholar/openalex/dblp/connected_papers/openalex_korean, 선택), `year_start` (int, 선택), `year_end` (int, 선택), `author` (저자 필터, 선택), `sort_by` (relevance/submittedDate/lastUpdatedDate, 선택), `criteria` (논문이 충족해야 할 조건 구절, 최대 8개, 선택), `fast_mode` (bool, 기본 true)
+- `criteria`는 가져온 후보의 순서만 바꾸고 후보를 거르지 않습니다. `criteria`가 순서에 반영됐는지는 `criteria_applied`로 알려 줍니다. 날짜순 정렬, 결과 없음, 시간 초과나 순위 계산 실패, 이 필드를 모르는 구버전 백엔드 같은 경우 false입니다.
+- 정확한 제목(큰따옴표), arXiv ID, DOI를 `query`로 주면 주제 검색 대신 해당 논문을 바로 찾습니다.
 - **returns**: `{papers: [중복 제거된 논문], total, by_source, answer_brief, query_analysis, degraded, query_hash, cache_hit, ...}`. 기본 검색 결과 객체는 `add_bookmark(paper=...)`로 바로 전달 가능.
 - `answer_brief`에는 결과 편수, 발표 연도 범위와 연도·인용 수가 확인된 편수, 비교 행이 있습니다. `rows[].paper_index`는 `papers`의 0부터 시작하는 위치입니다. `_rank`가 있으면 출처를 가로질러 순서를 복원하고 중복을 제거합니다.
 - 같은 검색 결과에서 출처와 발표 연도가 같고 인용 수가 확인된 논문이 3편 이상이면 `comparison`에 해당 집단의 표본 수, 중앙값, 개별 인용 수와 중앙값의 차이를 제공합니다. 미제공 값은 `null`이며, DBLP와 arXiv의 기본값 0도 제외합니다.
@@ -393,7 +396,7 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 ## Roadmap
 
 ### v0.1.6 (현재)
-- 14 tools + 7 skills
+- 14 tools + 8 skills
 - JWT 패스스루 인증
 - stdio transport
 - fail-closed capability negotiation + 보수적 fallback
