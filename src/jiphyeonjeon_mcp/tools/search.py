@@ -2,7 +2,7 @@
 
 Backend contract (routers/search.py SearchRequest):
     query, max_results, sources, sort_by, year_start, year_end, author,
-    category, fast_mode, save_papers, collect_references, extract_texts
+    criteria, category, fast_mode, save_papers, collect_references, extract_texts
 Response (SearchResponse): ``{results: {source: [papers]}, total, query_analysis, ...metadata}``.
 We flatten ``results`` into a single deduplicated list while preserving source
 grouping and response metadata.
@@ -14,7 +14,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from datetime import date
 from statistics import median
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
@@ -194,6 +194,39 @@ def register(
             int | None,
             Field(default=None, description="Latest publication year (inclusive)."),
         ] = None,
+        author: Annotated[
+            str | None,
+            Field(
+                default=None,
+                description=(
+                    "Keep only papers by this author. Use the surname only; a full "
+                    "name misses papers that list a middle initial. Put the topic in "
+                    "query, not the name."
+                ),
+            ),
+        ] = None,
+        sort_by: Annotated[
+            Literal["relevance", "submittedDate", "lastUpdatedDate"] | None,
+            Field(
+                default=None,
+                description=(
+                    "Result order. Omit for relevance. Either date order lists newest "
+                    "first, skips relevance ranking and ignores criteria."
+                ),
+            ),
+        ] = None,
+        criteria: Annotated[
+            list[Annotated[str, Field(min_length=1, max_length=120, pattern=r"\S")]] | None,
+            Field(
+                default=None,
+                max_length=8,
+                description=(
+                    "Conditions a relevant paper must meet, one short English phrase "
+                    "each (task, method, dataset, metric, claim). They reorder the "
+                    "fetched candidates and never filter them."
+                ),
+            ),
+        ] = None,
         fast_mode: Annotated[
             bool,
             Field(
@@ -211,6 +244,32 @@ def register(
 
         Use whenever the user wants to find, look up, discover, or search for papers
         ("find papers on X", "search arXiv for Y", "관련 논문 찾아줘").
+
+        Say what the user wants through the arguments, not one long sentence:
+        - A specific paper, named or clearly described: pass its arXiv ID, DOI, or
+          exact title in straight double quotes as ``query``. These look the paper up directly
+          instead of searching a topic. If nothing comes back, search the topic
+          instead, because a remembered title can be wrong.
+        - Papers by a person: surname in ``author``, topic only in ``query``. If
+          nothing comes back, drop ``author`` and put the name in ``query``.
+        - Recent work: set ``year_start`` and leave words like "latest" or "최신" out of
+          ``query``. They switch the backend to date order, which ignores relevance.
+          Use ``sort_by="submittedDate"`` only for strictly newest first.
+        - A topic with conditions: a few English keywords for the topic in ``query``
+          and each condition in ``criteria``.
+        Write ``query`` in English keywords even when the user writes Korean, because
+        the sources index English text. Keep Korean only when the user wants
+        Korean-language papers (source ``openalex_korean``).
+
+        Ranking is not a relevance verdict. Check every returned paper against each
+        of the user's conditions using its title and abstract, present the ones that
+        meet them, and name the condition a borderline paper misses. When fewer than
+        three papers meet the conditions, search again with a reworded query (the
+        method's proper name, a synonym, a broader or narrower term), at most three
+        searches per request, then say what was not found instead of padding the list.
+        ``criteria_applied`` false means ``criteria`` did not shape this order, for
+        example under date sort, with no results, after a timeout or ranking failure,
+        or on a backend older than the field.
 
         Returns ``{papers, total, by_source, ...metadata}`` where ``papers`` is a
         flattened and deduplicated list from all source-grouped buckets. Backend
@@ -240,14 +299,29 @@ def register(
             body["year_start"] = year_start
         if year_end is not None:
             body["year_end"] = year_end
+        if author:
+            body["author"] = author
+        # An explicit sort_by turns off the backend's own "latest" detection.
+        if sort_by:
+            body["sort_by"] = sort_by
+        if criteria:
+            body["criteria"] = criteria
 
         async with await client_factory() as client:
             data = await client.post_json(
                 "/api/search",
                 body,
                 operation="search papers",
+                # The full pipeline ran up to 41s in measurement; fast mode stayed under 20s.
+                timeout=None if fast_mode else 120.0,
             )
 
-        return _search_result(data)
+        result = _search_result(data)
+        if criteria:
+            # Absent when ranking did not run, and on backends older than the field,
+            # which accept criteria and silently drop them.
+            interpretation = (result.get("metadata") or {}).get("interpretation") or {}
+            result["criteria_applied"] = bool(interpretation.get("criteria"))
+        return result
 
     return ["search_papers"]

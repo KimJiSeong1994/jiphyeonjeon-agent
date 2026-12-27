@@ -83,6 +83,67 @@ async def test_search_papers_sends_backend_field_names() -> None:
 
 
 @respx.mock
+async def test_search_papers_sends_intent_controls_only_when_given() -> None:
+    route = respx.post("http://backend.test/api/search").mock(
+        return_value=httpx.Response(200, json={"results": {"arxiv": []}, "total": 0})
+    )
+    mcp = _build()
+    await mcp.call_tool("search_papers", {"query": "capsule networks"})
+    plain = _captured(route)
+    # Sending a default sort_by would disable the backend's own "latest" detection.
+    assert not {"author", "sort_by", "criteria"} & plain.keys()
+    assert route.calls.last.request.extensions["timeout"]["read"] == 5.0
+
+    await mcp.call_tool(
+        "search_papers",
+        {
+            "query": "capsule networks",
+            "author": "Hinton",
+            "sort_by": "submittedDate",
+            "criteria": ["dynamic routing"],
+            "fast_mode": False,
+        },
+    )
+    body = _captured(route)
+    assert body["author"] == "Hinton"
+    assert body["sort_by"] == "submittedDate"
+    assert body["criteria"] == ["dynamic routing"]
+    # The full pipeline outlasts the default client timeout.
+    assert route.calls.last.request.extensions["timeout"]["read"] == 120.0
+
+    # Items the backend would reject with a 422 stop at the tool boundary instead.
+    for bad in ([""], [" "], ["x" * 121], ["a"] * 9):
+        with pytest.raises(ToolError):
+            await mcp.call_tool("search_papers", {"query": "x", "criteria": bad})
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("metadata", "applied"),
+    [
+        ({"interpretation": {"criteria": ["long sequence"]}}, True),
+        ({"interpretation": None}, False),
+        (None, False),
+    ],
+)
+async def test_search_reports_whether_backend_applied_criteria(
+    metadata: dict[str, Any] | None, applied: bool
+) -> None:
+    respx.post("http://backend.test/api/search").mock(
+        return_value=httpx.Response(
+            200, json={"results": {"arxiv": [{"id": "p1"}]}, "total": 1, "metadata": metadata}
+        )
+    )
+    mcp = _build()
+    with_criteria = await mcp.call_tool(
+        "search_papers", {"query": "forecasting", "criteria": ["long sequence"]}
+    )
+    assert with_criteria[1]["criteria_applied"] is applied
+    without = await mcp.call_tool("search_papers", {"query": "forecasting"})
+    assert "criteria_applied" not in without[1]
+
+
+@respx.mock
 async def test_search_papers_flattens_source_groups() -> None:
     respx.post("http://backend.test/api/search").mock(
         return_value=httpx.Response(

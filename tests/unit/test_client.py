@@ -125,3 +125,15 @@ async def test_timeout_message_uses_per_call_override() -> None:
                 timeout=180.0,
             )
     assert "180.0s" in str(exc_info.value)
+
+
+@respx.mock
+async def test_per_call_timeout_never_shortens_the_configured_one() -> None:
+    route = respx.post("http://backend.test/api/search").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    async with JiphyeonjeonClient(_settings()) as client:
+        await client.post_json("/api/search", {}, operation="search", timeout=1.0)
+        assert route.calls.last.request.extensions["timeout"]["read"] == 5.0
+        await client.post_json("/api/search", {}, operation="search", timeout=120.0)
+        assert route.calls.last.request.extensions["timeout"]["read"] == 120.0

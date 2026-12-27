@@ -37,3 +37,13 @@ def test_blog_skill_preflights_and_updates_in_place() -> None:
     text = (ROOT / "skills" / "jh-draft-blog.md").read_text(encoding="utf-8")
     assert "check_blog_draft({content" in text
     assert "update_blog_draft({post_id" in text
+
+
+async def test_find_papers_skill_names_arguments_the_search_tool_defines() -> None:
+    from tests.unit.test_tools_contract import _build
+
+    skill = (ROOT / "skills" / "jh-find-papers.md").read_text(encoding="utf-8")
+    tools = {tool.name: tool for tool in await _build().list_tools()}
+    # The skill tells the agent to pass criteria; renaming the argument breaks it.
+    assert "`criteria`" in skill and "`criteria_applied`" in skill
+    assert "criteria" in tools["search_papers"].inputSchema["properties"]
