@@ -134,6 +134,23 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 make install-skills   # ~/.claude/skills/ 로 복사
 ```
 
+### 검색·리뷰 답변 예시
+
+논문을 비교할 때는 **판단에 필요한 결론을 먼저** 제시하고, 같은 근거에서 뽑은 수치와 비교 기준을 이어서 보여 줍니다. 아래 수치는 답변 형식을 설명하기 위한 가상 예시입니다.
+
+> **검색**에서 중복을 제외한 5편(2023~2025년) 중 4편의 인용 수를 확인했습니다. 논문 A는 20회 인용됐습니다. 이번 검색에서 OpenAlex의 2024년 논문 3편 중 중앙값은 8회로, A가 12회 더 많습니다.
+>
+> **딥리뷰**에서 A는 같은 평가셋에서 기준 모델보다 정확도가 3.0%p 높았지만, 요청당 처리 시간은 5ms 늘었습니다.
+>
+> | 평가 조건 | 지표 | 기준 모델 | 논문 A | 차이 | 근거 |
+> |---|---|---:|---:|---:|---|
+> | 테스트 1,000건 | 정확도 ↑ | 81.0% | 84.0% | +3.0%p | A 표 1 |
+> | 동일 장비·배치 1 | 처리 시간 ↓ | 20ms | 25ms | +5ms | A 표 2 |
+>
+> 논문 B는 다른 평가셋을 사용해 A와 정확도를 직접 비교하기 어렵습니다.
+
+기존 MCP 도구가 원본과 함께 `answer_brief`를 반환합니다. 답변의 문장과 표는 이 데이터를 읽는 클라이언트가 작성합니다. 별도의 화면이나 추가 설정은 필요하지 않습니다.
+
 ### Safety & Protocol
 
 - **Capability Negotiation** — `GET /api/version`의 성공 응답을 그대로 따르고 최소 MCP 버전을 검증. 프로브 실패·구형 서버는 공개 읽기 도구 2개(`search_papers`, `get_paper`)만 보수적으로 등록.
@@ -207,7 +224,9 @@ Claude Code (stdio)
 
 ### search_papers
 - **params**: `query` (필수, min 1자), `max_results` (1-50, 기본 10), `sources` (arxiv/google_scholar/openalex/dblp/connected_papers/openalex_korean, 선택), `year_start` (int, 선택), `year_end` (int, 선택), `fast_mode` (bool, 기본 true)
-- **returns**: `{papers: [중복 제거된 논문], total, by_source, query_analysis, degraded, query_hash, cache_hit, ...}`. 기본 검색 결과 객체는 `add_bookmark(paper=...)`로 바로 전달 가능.
+- **returns**: `{papers: [중복 제거된 논문], total, by_source, answer_brief, query_analysis, degraded, query_hash, cache_hit, ...}`. 기본 검색 결과 객체는 `add_bookmark(paper=...)`로 바로 전달 가능.
+- `answer_brief`에는 결과 편수, 발표 연도 범위와 연도·인용 수가 확인된 편수, 비교 행이 있습니다. `rows[].paper_index`는 `papers`의 0부터 시작하는 위치입니다. `_rank`가 있으면 출처를 가로질러 순서를 복원하고 중복을 제거합니다.
+- 같은 검색 결과에서 출처와 발표 연도가 같고 인용 수가 확인된 논문이 3편 이상이면 `comparison`에 해당 집단의 표본 수, 중앙값, 개별 인용 수와 중앙값의 차이를 제공합니다. 미제공 값은 `null`이며, DBLP와 arXiv의 기본값 0도 제외합니다.
 
 ### get_paper
 - **params**: `paper_id` (새 형식 arXiv id 또는 집현전 doc_id; URL 경로에 `/`가 필요한 DOI/구형 arXiv id는 미지원)
@@ -223,7 +242,9 @@ Claude Code (stdio)
 
 ### get_review_report
 - **params**: `session_id` (완료된 리뷰 세션)
-- **returns**: `{session_id, report_markdown, report_json, verification_stats, ...}`
+- **returns**: `{session_id, report_markdown, report_json, verification_stats, answer_brief, ...}`
+- 검증한 주장이 있으면 같은 세션의 `GET /api/deep-review/verification/{session_id}`에서 근거를 조회합니다. `answer_brief`는 백엔드가 확인한 수치 주장(`metrics`), 비교 주장(`comparisons`), 반박·부분 확인·미확인 주장(`cautions`)을 각각 최대 3개까지 제공합니다.
+- `evidence_status`는 세부 조회 성공 시 `available`, 검증 통계가 없거나 주장이 0건이면 `not_reported`, 조회 실패 또는 2초 초과 시 `unavailable`입니다. 개별 근거가 없어도 원래 보고서를 반환합니다.
 
 ### list_bookmarks
 - **params**: none

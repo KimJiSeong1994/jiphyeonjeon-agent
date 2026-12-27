@@ -33,6 +33,7 @@ OPERATIONS: tuple[SourceOperation, ...] = (
     SourceOperation("routers/reviews.py", "router", "post", "/deep-review", "DeepReviewRequest"),
     SourceOperation("routers/reviews.py", "router", "get", "/deep-review/status/{session_id}"),
     SourceOperation("routers/reviews.py", "router", "get", "/deep-review/report/{session_id}"),
+    SourceOperation("routers/reviews.py", "router", "get", "/deep-review/verification/{session_id}"),
     SourceOperation("routers/bookmarks.py", "router", "get", "/bookmarks"),
     SourceOperation(
         "routers/bookmarks.py",

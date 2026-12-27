@@ -8,6 +8,7 @@ capture the request body, and assert keys.
 
 from __future__ import annotations
 
+import asyncio
 import json as _json
 from typing import Any, cast
 
@@ -21,7 +22,7 @@ from pydantic import SecretStr
 from jiphyeonjeon_mcp.capability import ServerCapabilities
 from jiphyeonjeon_mcp.client import JiphyeonjeonClient
 from jiphyeonjeon_mcp.config import Settings
-from jiphyeonjeon_mcp.tools import register_all
+from jiphyeonjeon_mcp.tools import register_all, review
 
 
 def _build() -> FastMCP:
@@ -145,6 +146,99 @@ async def test_search_papers_deduplicates_and_preserves_backend_metadata() -> No
 
 
 @respx.mock
+async def test_search_compares_only_same_source_and_year_after_deduplication() -> None:
+    papers = [
+        {"id": "a", "year": "2024", "citations": 20},
+        {"id": "a", "year": "2024", "citations": 20},
+        {"id": "b", "year": 2024, "citations": 0},
+        {"id": "c", "published_date": "2024-03-01", "citations": "8"},
+        {"id": "d", "year": 2023, "citations": 100},
+        {"id": "e", "year": 2024},
+    ]
+    grouped = {
+        "openalex": papers,
+        "google_scholar": [{"id": "f", "year": 2024, "citations": 500}],
+        "dblp": [{"id": "g", "year": 2024, "citations": 0}],
+    }
+    route = respx.post("http://backend.test/api/search").respond(
+        json={"results": grouped, "total": 8}
+    )
+    result = await _build().call_tool("search_papers", {"query": "x"})
+    payload = result[1]
+    assert route.call_count == 1
+    assert payload["by_source"] == grouped
+    assert payload["papers"][0] == {**papers[0], "source": "openalex"}
+    assert payload["source_total"] == 8
+    brief = payload["answer_brief"]
+    assert brief["paper_count"] == payload["total"] == 7
+    assert brief["year_range"] == [2023, 2024]
+    assert brief["years_known"] == 7
+    assert brief["citations_known"] == 5
+    rows = brief["rows"]
+    assert [row["paper_index"] for row in rows] == list(range(7))
+    assert rows[0]["comparison"] == {"sample_size": 3, "median": 8, "difference": 12}
+    assert rows[1]["comparison"]["difference"] == -8
+    assert rows[2]["comparison"]["difference"] == 0
+    assert all("comparison" not in row for row in rows[3:])
+    assert rows[4]["citations"] is None
+    assert rows[6]["citations"] is None
+
+
+@pytest.mark.parametrize("key", ["results", "papers", None])
+@respx.mock
+async def test_search_brief_handles_flat_results_and_unknowns(key: str | None) -> None:
+    papers = [
+        {"id": "a", "year": "unknown", "citations": False},
+        {"id": "b", "year": None, "citations": -1},
+        {"id": "c", "published_date": "bad", "citations": "1.5"},
+    ]
+    data = {key: papers, "degraded": ["partial"]} if key else papers
+    respx.post("http://backend.test/api/search").respond(json=data)
+    result = await _build().call_tool("search_papers", {"query": "x"})
+    payload = result[1]
+    assert payload["papers"] == papers
+    if key:
+        assert payload["degraded"] == ["partial"]
+    brief = payload["answer_brief"]
+    assert brief["paper_count"] == payload["total"] == 3
+    assert brief["year_range"] is None
+    assert brief["years_known"] == brief["citations_known"] == 0
+    assert all("comparison" not in row for row in brief["rows"])
+
+
+@respx.mock
+async def test_search_brief_distinguishes_no_matches_from_missing_metrics() -> None:
+    respx.post("http://backend.test/api/search").respond(json={"results": {}})
+    result = await _build().call_tool("search_papers", {"query": "x"})
+    brief = result[1]["answer_brief"]
+    assert brief["paper_count"] == 0
+    assert brief["year_range"] is None
+    assert brief["rows"] == []
+
+
+@respx.mock
+async def test_search_retains_best_ranked_copy_and_matches_rows_across_sources() -> None:
+    grouped = {
+        "arxiv": [{"id": "a", "_rank": 2}, {"id": "b", "_rank": 1}],
+        "openalex": [{"id": "a", "_rank": 0, "citations": 21}, {"id": "c", "_rank": None}],
+    }
+    respx.post("http://backend.test/api/search").respond(json={"results": grouped})
+    result = await _build().call_tool("search_papers", {"query": "x"})
+    payload = result[1]
+    assert [paper["id"] for paper in payload["papers"]] == ["a", "b", "c"]
+    assert payload["answer_brief"]["rows"][0]["citations"] == 21
+    assert payload["by_source"] == grouped
+
+
+@pytest.mark.parametrize("data", [{}, {"results": None}, {"results": {"arxiv": "error"}}])
+@respx.mock
+async def test_malformed_results_cannot_look_like_no_matches(data: dict[str, Any]) -> None:
+    respx.post("http://backend.test/api/search").respond(json=data)
+    with pytest.raises(ToolError, match="검색 결과"):
+        await _build().call_tool("search_papers", {"query": "x"})
+
+
+@respx.mock
 async def test_start_review_body_matches_backend() -> None:
     route = respx.post("http://backend.test/api/deep-review").mock(
         return_value=httpx.Response(200, json={"session_id": "s1"})
@@ -196,8 +290,124 @@ async def test_get_review_report_fetches_completed_markdown() -> None:
         )
     )
     mcp = _build()
-    await mcp.call_tool("get_review_report", {"session_id": "session-1"})
+    result = await mcp.call_tool("get_review_report", {"session_id": "session-1"})
     assert route.called
+    assert result[1]["report_json"] == {"summary": "Result"}
+    assert result[1]["answer_brief"]["evidence_status"] == "not_reported"
+    assert len(respx.calls) == 1
+
+
+@respx.mock
+async def test_review_brief_separates_reported_metrics_comparisons_and_cautions() -> None:
+    report = {
+        "session_id": "s1",
+        "num_papers": 2,
+        "report_markdown": "# Summary",
+        "verification_stats": {"total_claims": 6, "verifiable_claims": 6, "contradicted": 1},
+    }
+    respx.get("http://backend.test/api/deep-review/report/s1").respond(json=report)
+    metric = {
+        "id": "c1",
+        "source_paper_id": "p1",
+        "report_section": "Results",
+        "text": "Test accuracy was 84%.",
+        "verification_status": "verified",
+        "evidence": "Table 1: 84%",
+        "evidence_source": {"paper_id": "p1", "section": "Table 1"},
+    }
+    comparison = {
+        "id": "c2",
+        "source_paper_id": "p1",
+        "text": "Baseline accuracy was 81% on the same test set.",
+        "verification_status": "verified",
+    }
+    claims = [
+        {**metric, "claim_type": "statistical", "irrelevant": "omit this"},
+        {**comparison, "claim_type": "comparative"},
+        {"claim_type": "statistical", "text": "98%", "verification_status": "contradicted"},
+        {
+            "claim_type": "comparative",
+            "text": "Faster",
+            "verification_status": "partially_verified",
+        },
+        {"claim_type": "statistical", "text": "No status"},
+        {"claim_type": "methodological", "text": "Other"},
+        None,
+    ]
+    respx.get("http://backend.test/api/deep-review/verification/s1").respond(
+        json={"session_id": "s1", "claims": claims}
+    )
+    result = await _build().call_tool("get_review_report", {"session_id": "s1"})
+    payload = result[1]
+    brief = payload.pop("answer_brief")
+    assert payload == report
+    assert brief["evidence_status"] == "available"
+    assert brief["metrics"] == [metric]
+    assert brief["comparisons"] == [comparison]
+    assert [row["text"] for row in brief["cautions"]] == ["98%", "Faster", "No status"]
+    assert brief["cautions"][0]["verification_status"] == "contradicted"
+
+
+@pytest.mark.parametrize(
+    "detail",
+    [
+        httpx.Response(404),
+        httpx.Response(200, text="not JSON"),
+        httpx.Response(200, json={"session_id": "other", "claims": []}),
+        httpx.Response(200, json={"session_id": "s1", "claims": None}),
+    ],
+)
+@respx.mock
+async def test_optional_evidence_failure_keeps_report_available(detail: httpx.Response) -> None:
+    report = {"report_markdown": "# Result", "verification_stats": {"total_claims": 1}}
+    respx.get("http://backend.test/api/deep-review/report/s1").respond(json=report)
+    respx.get("http://backend.test/api/deep-review/verification/s1").mock(return_value=detail)
+    result = await _build().call_tool("get_review_report", {"session_id": "s1"})
+    assert result[1]["report_markdown"] == report["report_markdown"]
+    assert result[1]["answer_brief"]["evidence_status"] == "unavailable"
+    assert result[1]["answer_brief"]["metrics"] == []
+
+
+@respx.mock
+async def test_slow_evidence_lookup_does_not_block_the_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(review, "_EVIDENCE_TIMEOUT", 0.01)
+    report = {"report_markdown": "# Ready", "verification_stats": {"total_claims": 1}}
+    respx.get("http://backend.test/api/deep-review/report/s1").respond(json=report)
+
+    async def slow_detail(request: httpx.Request) -> httpx.Response:
+        await asyncio.Event().wait()
+        raise AssertionError("Expected the detail request to be cancelled")
+
+    respx.get("http://backend.test/api/deep-review/verification/s1").mock(side_effect=slow_detail)
+    async with asyncio.timeout(1):
+        result = await _build().call_tool("get_review_report", {"session_id": "s1"})
+    assert result[1]["report_markdown"] == "# Ready"
+    assert result[1]["answer_brief"]["evidence_status"] == "unavailable"
+
+
+@respx.mock
+async def test_review_brief_bounds_each_group_and_prioritizes_contradictions() -> None:
+    claims = [
+        {"claim_type": kind, "verification_status": status, "text": f"{kind} {i}"}
+        for kind in ("statistical", "comparative")
+        for status in ("verified", "unverified")
+        for i in range(5)
+    ]
+    claims.append(
+        {"claim_type": "statistical", "verification_status": "contradicted", "text": "Wrong"}
+    )
+    respx.get("http://backend.test/api/deep-review/report/s1").respond(
+        json={"verification_stats": {"total_claims": len(claims)}}
+    )
+    respx.get("http://backend.test/api/deep-review/verification/s1").respond(
+        json={"session_id": "s1", "claims": claims}
+    )
+    result = await _build().call_tool("get_review_report", {"session_id": "s1"})
+    brief = result[1]["answer_brief"]
+    assert all(len(brief[key]) == 3 for key in ("metrics", "comparisons", "cautions"))
+    assert brief["cautions"][0]["text"] == "Wrong"
 
 
 @respx.mock

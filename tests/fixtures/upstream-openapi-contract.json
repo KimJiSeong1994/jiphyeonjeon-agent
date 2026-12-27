@@ -8,6 +8,7 @@
     "/api/deep-review": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/DeepReviewRequest"}}}}}},
     "/api/deep-review/status/{session_id}": {"get": {}},
     "/api/deep-review/report/{session_id}": {"get": {}},
+    "/api/deep-review/verification/{session_id}": {"get": {}},
     "/api/bookmarks": {"get": {}},
     "/api/bookmarks/from-paper": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/BookmarkFromPaperRequest"}}}}}},
     "/api/bookmarks/{bookmark_id}": {"delete": {}},

@@ -6,15 +6,98 @@ Backend contract (routers/reviews.py DeepReviewRequest):
 
 from __future__ import annotations
 
+import asyncio
 from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
+from mcp.shared.exceptions import McpError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from jiphyeonjeon_mcp.capability import ServerCapabilities
+from jiphyeonjeon_mcp.client import JiphyeonjeonClient
 from jiphyeonjeon_mcp.tools import ClientFactory
 from jiphyeonjeon_mcp.validators import validate_id, validate_paper_reference
+
+_EVIDENCE_TIMEOUT = 2.0
+_CLAIM_LIMIT = 3
+
+
+async def _review_brief(
+    client: JiphyeonjeonClient, session_id: str, report: dict[str, Any]
+) -> dict[str, Any]:
+    """Select evidence from the same review without parsing numbers out of prose."""
+    brief: dict[str, Any] = {
+        "evidence_status": "not_reported",
+        "metrics": [],
+        "comparisons": [],
+        "cautions": [],
+    }
+    stats = report.get("verification_stats")
+    if not isinstance(stats, dict) or not stats.get("total_claims"):
+        return brief
+
+    # Older servers may have aggregate stats only. The report remains usable
+    # even if the optional per-claim lookup fails or exceeds its time budget.
+    brief["evidence_status"] = "unavailable"
+    if report.get("session_id", session_id) != session_id:
+        return brief
+    try:
+        async with asyncio.timeout(_EVIDENCE_TIMEOUT):
+            detail = await client.get_json(
+                f"/api/deep-review/verification/{session_id}",
+                operation="get review evidence",
+            )
+    except (McpError, TimeoutError, ValueError):
+        return brief
+    if not isinstance(detail, dict) or detail.get("session_id") != session_id:
+        return brief
+    claims = detail.get("claims")
+    if not isinstance(claims, list):
+        return brief
+
+    brief["evidence_status"] = "available"
+    for claim in claims:
+        if not isinstance(claim, dict):
+            continue
+        kind = claim.get("claim_type")
+        text = claim.get("text")
+        if (
+            kind not in ("statistical", "comparative")
+            or not isinstance(text, str)
+            or not text.strip()
+        ):
+            continue
+        status = claim.get("verification_status")
+        bucket = "metrics" if kind == "statistical" else "comparisons"
+        if status != "verified":
+            bucket = "cautions"
+        row = {
+            key: claim[key]
+            for key in (
+                "id",
+                "text",
+                "source_paper_id",
+                "report_section",
+                "verification_status",
+                "evidence",
+            )
+            if isinstance(claim.get(key), str)
+        }
+        source = claim.get("evidence_source")
+        if isinstance(source, dict):
+            row["evidence_source"] = {
+                key: source[key]
+                for key in ("paper_id", "section")
+                if isinstance(source.get(key), str)
+            }
+        brief[bucket].append(row)
+
+    # A contradicted claim must not disappear behind several missing statuses.
+    brief["cautions"].sort(key=lambda row: row.get("verification_status") != "contradicted")
+    for key in ("metrics", "comparisons", "cautions"):
+        brief[key] = brief[key][:_CLAIM_LIMIT]
+    return brief
 
 
 def register(
@@ -114,6 +197,14 @@ def register(
         Call after ``get_review_status`` returns ``status == 'completed'`` and
         ``report_available == true``. Returns ``report_markdown`` plus optional
         structured ``report_json`` and verification metadata.
+
+        Lead with the finding, then show key metrics and a compact comparison
+        (paper/method, dataset, metric and unit, baseline, result, difference).
+        Use answer_brief.metrics and .comparisons as evidence, citing the paper
+        and section. Only compute differences for matching evaluation conditions.
+        State trade-offs when conditions differ. Flag .cautions, never present
+        them as verified. If evidence is unavailable, label figures from the
+        report as reported only. Verification stats describe claims, not accuracy.
         """
         safe_session = validate_id(session_id, field_name="session_id")
         async with await client_factory() as client:
@@ -121,6 +212,8 @@ def register(
                 f"/api/deep-review/report/{safe_session}",
                 operation=f"get review report {safe_session}",
             )
-        return data if isinstance(data, dict) else {"report_markdown": data}
+            report = data if isinstance(data, dict) else {"report_markdown": data}
+            brief = await _review_brief(client, safe_session, report)
+        return {**report, "answer_brief": brief}
 
     return ["start_review", "get_review_status", "get_review_report"]
