@@ -10,6 +10,10 @@ grouping and response metadata.
 
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Iterable
+from datetime import date
+from statistics import median
 from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
@@ -37,6 +41,118 @@ def _paper_identities(paper: dict[str, Any]) -> set[str]:
         if isinstance(title, str) and title.strip():
             identities.add(f"title:{' '.join(title.lower().split())}|year:{year or ''}")
     return identities
+
+
+def _publication_year(paper: dict[str, Any]) -> int | None:
+    year = str(paper.get("year")).strip()
+    if len(year) == 4 and year.isdecimal() and int(year) >= 1000:
+        return int(year)
+    # arXiv search results can supply an ISO date instead of a year.
+    published = paper.get("published_date")
+    if isinstance(published, str):
+        try:
+            return date.fromisoformat(published).year
+        except ValueError:
+            pass
+    return None
+
+
+def _citation_count(paper: dict[str, Any], source: str) -> int | None:
+    value = str(paper.get("citations")).strip()
+    if not value.isdecimal() or len(value) > 15:
+        return None
+    count = int(value)
+    # The DBLP adapter supplies a placeholder zero. arXiv does not report counts.
+    if count == 0 and source.casefold() in {"dblp", "arxiv"}:
+        return None
+    return count
+
+
+def _search_brief(papers: list[dict[str, Any]]) -> dict[str, Any]:
+    """Keep the rows aligned with papers without repeating titles or abstracts."""
+    rows: list[dict[str, Any]] = []
+    years: list[int] = []
+    cohorts: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+    for index, paper in enumerate(papers):
+        name = paper.get("source")
+        source = name.strip() if isinstance(name, str) else ""
+        year = _publication_year(paper)
+        citations = _citation_count(paper, source)
+        row = {
+            "paper_index": index,
+            "source": source or None,
+            "year": year,
+            "citations": citations,
+        }
+        rows.append(row)
+        if year is not None:
+            years.append(year)
+            if source and citations is not None:
+                cohorts[source.casefold(), year].append(row)
+
+    for cohort in cohorts.values():
+        if len(cohort) < 3:
+            continue
+        baseline = median(row["citations"] for row in cohort)
+        for item in cohort:
+            item["comparison"] = {
+                "sample_size": len(cohort),
+                "median": baseline,
+                "difference": item["citations"] - baseline,
+            }
+
+    return {
+        "paper_count": len(papers),
+        "years_known": len(years),
+        "year_range": [min(years), max(years)] if years else None,
+        "citations_known": sum(row["citations"] is not None for row in rows),
+        "rows": rows,
+    }
+
+
+def _global_rank(paper: dict[str, Any]) -> float:
+    rank = paper.get("_rank")
+    return rank if type(rank) is int and rank >= 0 else float("inf")
+
+
+def _search_result(data: Any) -> dict[str, Any]:
+    """Normalize grouped and flat responses before computing any indicators."""
+    result = dict(data) if isinstance(data, dict) else {}
+    raw = data if isinstance(data, list) else result.pop("results", result.get("papers"))
+    groups: Iterable[tuple[str | None, Any]]
+    if isinstance(raw, dict):
+        result["by_source"] = raw
+        groups = raw.items()
+    else:
+        groups = [(None, raw)]
+
+    candidates: list[dict[str, Any]] = []
+    for source, papers in groups:
+        if not isinstance(papers, list):
+            raise ValueError("집현전 검색 결과에서 논문 목록을 읽을 수 없습니다.")
+        for paper in papers:
+            if not isinstance(paper, dict):
+                raise ValueError("집현전 검색 결과에 잘못된 논문 데이터가 있습니다.")
+            item = dict(paper)
+            if source is not None:
+                item.setdefault("source", source)
+            candidates.append(item)
+
+    # Reconstruct the backend's cross-source order before choosing a duplicate.
+    # Stable sorting preserves input order on older responses without _rank.
+    flat: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in sorted(candidates, key=_global_rank):
+        identities = _paper_identities(item)
+        duplicate = bool(identities & seen)
+        seen.update(identities)
+        if not duplicate:
+            flat.append(item)
+
+    if "total" in result and result["total"] != len(flat):
+        result["source_total"] = result["total"]
+    result.update(papers=flat, total=len(flat), answer_brief=_search_brief(flat))
+    return result
 
 
 def register(
@@ -101,6 +217,14 @@ def register(
         quality/diagnostic fields such as ``degraded``, ``query_hash``, and timing
         metadata are preserved. Pass a paper object directly to ``add_bookmark`` or
         a paper id to ``start_review``.
+
+        For discovery and comparison answers, lead with the finding and use
+        ``answer_brief`` for coverage, year range and a compact candidate table.
+        Join each row to papers[paper_index] for title, venue and abstract evidence.
+        Contrast methods and limitations when supported. A citation difference is
+        relative to the median of this same-source, same-year sample (n >= 3).
+        Show n and source. Null means unknown. Citations do not measure quality.
+        Mention partial results when degraded or a source timed out.
         """
         body: dict[str, Any] = {
             "query": query,
@@ -124,41 +248,6 @@ def register(
                 operation="search papers",
             )
 
-        # Backend returns {results: {source: [papers]}, total, query_analysis}.
-        # Flatten into a single list for easier Claude consumption, but keep
-        # the source grouping available for callers that need it.
-        if isinstance(data, dict):
-            grouped = data.get("results") or {}
-            if isinstance(grouped, dict):
-                flat: list[dict[str, Any]] = []
-                seen: set[str] = set()
-                for source_name, papers in grouped.items():
-                    if isinstance(papers, list):
-                        for paper in papers:
-                            if isinstance(paper, dict):
-                                item = dict(paper)
-                                item.setdefault("source", source_name)
-                                identities = _paper_identities(item)
-                                if identities and identities & seen:
-                                    continue
-                                seen.update(identities)
-                                flat.append(item)
-                result = {key: value for key, value in data.items() if key != "results"}
-                source_total = data.get("total", len(flat))
-                result.update(
-                    {
-                        "papers": flat,
-                        "total": len(flat),
-                        "by_source": grouped,
-                    }
-                )
-                if source_total != len(flat):
-                    result["source_total"] = source_total
-                return result
-            # Some endpoints may already return a flat list in `results`.
-            if isinstance(grouped, list):
-                return {"papers": grouped, "total": data.get("total", len(grouped))}
-            return dict(data)
-        return {"papers": data if isinstance(data, list) else [], "total": 0}
+        return _search_result(data)
 
     return ["search_papers"]

@@ -144,7 +144,10 @@ def _build_server(
             f"집현전 (PaperReviewAgent) MCP server v{__version__}. Exposes paper search, "
             "deep review, bookmarks, curriculum, citation graph, and figure generation "
             "as tools. All calls act on behalf of the JWT user configured via "
-            "JIPHYEONJEON_TOKEN."
+            "JIPHYEONJEON_TOKEN. For paper search and review answers, lead with the "
+            "finding, then use answer_brief for key indicators and a compact comparison "
+            "when relevant. Keep sources, units, sample sizes and limitations visible. "
+            "Keep the user's selected papers and evaluation conditions for follow-ups."
         ),
         lifespan=lifespan,
     )

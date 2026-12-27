@@ -33,6 +33,7 @@ REQUIRED_OPERATIONS: tuple[OperationRequirement, ...] = (
     ),
     OperationRequirement("get", "/api/deep-review/status/{session_id}"),
     OperationRequirement("get", "/api/deep-review/report/{session_id}"),
+    OperationRequirement("get", "/api/deep-review/verification/{session_id}"),
     OperationRequirement("get", "/api/bookmarks"),
     OperationRequirement(
         "post",
