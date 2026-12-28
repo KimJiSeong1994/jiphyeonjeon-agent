@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.1.7 — 2026-12-28
+
+Search arguments that carry the caller's intent, and key indicators for answers.
+
+- `search_papers` accepts `author`, `sort_by` and `criteria`. Criteria reorder the fetched
+  candidates without narrowing them, and `criteria_applied` reports whether they shaped the order.
+- The tool description explains how to express a request through arguments (exact-title, arXiv ID
+  and DOI lookups, author surname, a year filter for recent work, English keywords) and asks the
+  client to check each returned paper against the user's conditions, searching at most three times.
+- Added the `/jh:find-papers` skill for condition-aware paper search.
+- `search_papers` returns `answer_brief` with coverage, the known year range and same-source,
+  same-year citation comparisons. `get_review_report` returns `answer_brief` with verified metrics,
+  comparisons and cautions.
+- Full-pipeline searches use a 120s timeout, and a per-call timeout no longer shortens a longer
+  `JIPHYEONJEON_TIMEOUT`.
+- `author` and `criteria` take full effect on backends that include the 2026-12-27 search update.
+  An older backend drops `criteria`, which is reported as `criteria_applied: false`.
+- Distribution remains GitHub Release/source-install only; this release does not publish to PyPI.
+
 ## v0.1.6 — 2026-09-06
 
 Privacy-bounded MCP usage measurement.

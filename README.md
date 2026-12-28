@@ -395,7 +395,7 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 
 ## Roadmap
 
-### v0.1.6 (현재)
+### v0.1.7 (현재)
 - 14 tools + 8 skills
 - JWT 패스스루 인증
 - stdio transport
@@ -403,6 +403,7 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 - OpenAPI 계약 drift CI + nightly live E2E
 - strict tool arguments + 공유 HTTP connection pool
 - 인자·결과를 수집하지 않는 fail-open MCP 사용 측정 + 명시적 opt-out
+- 의도를 인자로 전달하는 검색(`author`·`sort_by`·`criteria`), 답변용 핵심 지표(`answer_brief`), `/jh:find-papers` 스킬
 
 ### v0.2.0 (예정)
 - PAT (Personal Access Token) 지원 — 장기 만료 토큰 옵션
