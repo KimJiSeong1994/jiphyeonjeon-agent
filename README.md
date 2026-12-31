@@ -206,7 +206,7 @@ Claude Code (stdio)
 
 | Layer | Technologies |
 |-------|-------------|
-| **Agent Runtime** | `mcp>=1.2.0` with FastMCP 1.0 |
+| **Agent Runtime** | `mcp[cli]>=1.30.0,<2` with FastMCP |
 | **HTTP Client** | `httpx>=0.27.0` (async) |
 | **Config & Secrets** | `pydantic-settings>=2.3.0` with `SecretStr` |
 | **Validation** | `pydantic>=2.7.0` (v2 strict) |
@@ -406,6 +406,10 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 ---
 
 ## Roadmap
+
+### 개발 중
+- 공개 리뷰 261편에서 연구 질문, 방법, 평가, 한계에 관한 해설을 찾고 원문 대조가 필요한 리뷰를 작업별로 조회한다.
+- [대조 범위](./docs/review-evidence-coverage.md)는 32편, 971개 셀이다. 한 칸에 두 지표가 있으면 [비교할 지표](./docs/research-decisions.md)를 지정한다.
 
 ### v0.1.9
 - 반복 행과 불확실성 표의 원문 위치를 복원하고 대조가 끝난 21편의 755개 셀을 지원한다.

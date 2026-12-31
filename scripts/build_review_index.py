@@ -41,6 +41,7 @@ VALUE = re.compile(r"[+-]?\d+(?:\.\d+)?(?:\s*(?:%p|%|ms|s|MB|GB|tokens?|달러))
 
 
 DECIMAL = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+PAIRED = re.compile(r"([+-]?\d+(?:\.\d+)?)\s+/\s+([+-]?\d+(?:\.\d+)?)")
 SPREAD = re.compile(rf"([+−-]?{DECIMAL})\s*±\s*({DECIMAL})")
 FOOTNOTE = re.compile(rf"([+−-]?{DECIMAL}%?)([†‡*]+)")
 RANGE = re.compile(rf"\[\s*[−-]?{DECIMAL}\s*,\s*[−-]?{DECIMAL}\s*\]")
@@ -49,6 +50,8 @@ PLANNING = re.compile(r"constructed planning values|실측 검증이 필요.*계
 
 
 def _kind(raw: str) -> str | None:
+    if PAIRED.fullmatch(raw):
+        return "paired"
     if SPREAD.fullmatch(raw):
         return "uncertainty"
     if FOOTNOTE.fullmatch(raw):
@@ -238,8 +241,108 @@ def _terms(lines: list[str]) -> dict[str, dict[str, int]]:
     return result
 
 
-def _source_matches(post: dict[str, Any], url: str) -> bool:
+# Short, line-addressed reading aids from the public editorial review.
+# These do not participate in any numeric comparison.
+PASSAGE_HINTS = {
+    "limitations": re.compile(
+        r"한계|주의할|실패|단정할 수 없|일반화하|미확인|제약|limitation", re.I
+    ),
+    "method": re.compile(r"방법론|설계|제안|핵심 아이디어|작동 원리|접근법|알고리즘|method", re.I),
+    "evaluation": re.compile(r"실험|결과|평가|벤치마크|데이터셋|evaluation|results", re.I),
+    "question": re.compile(r"연구 질문|문제의식|연구 목표|무엇을|어떻게|왜 |question", re.I),
+}
+
+
+def passages(text: str, *, include_text: bool = True) -> list[dict[str, Any]]:
+    """Select one locatable passage per kind. Never cite another paragraph's source."""
+    lines = _lines(text)
+    candidates: list[tuple[int, int, str, str, str]] = []
+    section = ""
+    for line_no, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line or line.startswith(("!", "[!", "<", ">")):
+            continue
+        if line.startswith("#"):
+            section = line.lstrip("# ").strip()[:120]
+            if re.match(r"^(?:\d+\.? )?(?:references|참고\s*문헌)\b", section, re.I):
+                break
+            if include_text:
+                continue
+        if not include_text and not line.startswith("#"):
+            continue
+        if HEAD.match(line) or SEP.fullmatch(line) or line.startswith(("[^", "*그림", "*Figure")):
+            continue
+        label = ""
+        if line.startswith("|"):
+            cells = _cells(line)
+            if len(cells) != 2 or len(cells[1]) < 25:
+                continue
+            label, line = cells
+        links = SOURCE.findall(line)
+        plain = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line).strip()
+        plain = re.sub(r"https?://\S+", "", plain).replace("**", "").strip(" >|-*")
+        if re.match(r"^(?:공개 |원논문 )?(?:Figure|그림|Table|표)\s*\d+[.: —]", plain, re.I):
+            continue
+        if len(plain) < 20 or (include_text and not re.search(r"[가-힣]", plain)):
+            continue
+        # Korean prose often has inline references such as "Fig. 2, pp. 9–10".
+        sentence = re.split(r"(?<=[가-힣][.!?])\s+", plain)
+        for kind, pattern in PASSAGE_HINTS.items():
+            score = (8 if pattern.search(label) else 0) + (4 if pattern.search(section) else 0)
+            matching = next((s for s in sentence if len(s) > 20 and pattern.search(s)), None)
+            if matching:
+                score += 3
+            if not score:
+                continue
+            excerpt = matching or sentence[0]
+            if len(excerpt) < 20:
+                excerpt = plain
+            if len(excerpt) > 300:
+                excerpt = excerpt[:297].rsplit(" ", 1)[0] + "…"
+            if links:
+                score += 1
+            candidates.append((-score, line_no, kind, section, excerpt))
+        if not candidates:
+            candidates.append((1, line_no, "overview", section, plain[:300]))
+    records = []
+    used = set()
+    for _, line_no, kind, section, excerpt in sorted(candidates):
+        if line_no in used or any(r["kind"] == kind for r in records):
+            continue
+        if kind == "overview" and records:
+            continue
+        used.add(line_no)
+        refs = SOURCE.findall(lines[line_no - 1])
+        records.append(
+            {
+                "kind": kind,
+                "line": line_no,
+                "section": section,
+                "text": excerpt,
+                "grade": "editorial_excerpt",
+                "line_links": [u.rstrip(".,;") for u in refs if len(u) <= 320][:2],
+            }
+        )
+    return sorted(records, key=lambda r: r["line"])
+
+
+def _source_matches(post: dict[str, Any], note: dict[str, Any]) -> bool:
     """Require an exact versioned arXiv ID or a matching proceedings identity."""
+    url = note["url"]
+    if "identity" in note:
+        # A namesake may be mentioned in the same introduction. Require a manually
+        # pinned DOI and versioned PDF on the same line of this exact review blob.
+        identity = note["identity"]
+        if post["arxiv"] or not post["doi"] or post["doi"] != identity["doi"]:
+            return False
+        if not re.fullmatch(r"https://arxiv\.org/pdf/\d{4}\.\d{4,5}v\d+#page=[1-9]\d*", url):
+            return False
+        sources = {
+            s["url"].split("#")[0]
+            for s in post["evidence"]["sources"]
+            if s["line"] == identity["line"]
+        }
+        return {url.split("#")[0], "https://doi.org/" + post["doi"]} <= sources
     if re.fullmatch(r"https://arxiv\.org/(?:pdf|html)/\d{4}\.\d{4,5}v\d+(?:#page=[1-9]\d*)?", url):
         pid = ARXIV.search(url)[1]
         return post["arxiv"] in {pid, pid.split("v")[0]}
@@ -329,9 +432,10 @@ def _evidence(text: str, body: str, view: str, skips: Counter[str]) -> dict[str,
 
 
 def attach_checks(posts: dict[str, Any], notes: list[dict[str, Any]]) -> list[str]:
-    """A check is valid only for the same review file, coordinates and exact scalar strings."""
+    """A check is valid only for the same review file, coordinates and exact cell strings."""
     stale = set()
     used = set()
+    annotated = set()
     for note in notes:
         slug = note["slug"]
         post = posts.get(slug)
@@ -342,12 +446,26 @@ def attach_checks(posts: dict[str, Any], notes: list[dict[str, Any]]) -> list[st
         tag = f"{slug}:{note['line']}"
         if (
             not table
+            or tag in annotated
             or not note["groups"]
             or post["evidence"].get("warning")
-            or not _source_matches(post, note["url"])
+            or not _source_matches(post, note)
         ):
             raise ValueError(f"Missing table or conflicting paper version for {tag}")
+        annotated.add(tag)
         lookup = {r[0]: dict(zip(table["header"][1:], r[1:], strict=True)) for r in table["rows"]}
+        exclusions = note.get("exclusions", {})
+        for axis, reasons in exclusions.items():
+            labels = lookup if axis == "row" else table["header"][1:]
+            if (
+                axis not in ("row", "column")
+                or not reasons
+                or any(key not in labels or not reason.strip() for key, reason in reasons.items())
+            ):
+                raise ValueError(f"Invalid excluded coordinate for {tag}")
+        if exclusions:
+            table["exclusions"] = exclusions
+            table["exclusion_source"] = note["url"]
         for group in note["groups"]:
             keys = group.keys() & {"row", "column"}
             conditions = group["conditions"]
@@ -355,10 +473,7 @@ def attach_checks(posts: dict[str, Any], notes: list[dict[str, Any]]) -> list[st
                 len(keys) != 1
                 or set(conditions) != CONTROL_KEYS
                 or not all(isinstance(v, str) and v.strip() for v in conditions.values())
-                or group["unit"]
-                not in ("%", "score", "s", "tokens", "steps", "months", "MB", "USD")
-                or group["direction"] not in ("higher", "lower")
-                or not all(group[k].strip() for k in ("metric", "original_table", "caveat"))
+                or not all(group[k].strip() for k in ("original_table", "caveat"))
                 or len(group["values"]) < 2
             ):
                 raise ValueError(f"Invalid evidence group for {tag}")
@@ -372,33 +487,65 @@ def attach_checks(posts: dict[str, Any], notes: list[dict[str, Any]]) -> list[st
                 or set(statistic) != {"center", "spread", "runs"}
             ):
                 raise ValueError(f"Invalid statistic for {tag}")
+            components = group.get("components")
+            metric_keys = {"metric", "unit", "direction"}
+            if components is not None and (
+                not isinstance(components, list)
+                or len(components) != 2
+                or statistic
+                or bool(metric_keys & group.keys())
+                or any(not isinstance(c, dict) or set(c) != metric_keys for c in components)
+                or len({c["metric"].strip().casefold() for c in components}) != 2
+            ):
+                raise ValueError(f"Invalid metric components for {tag}")
+            for spec in components or [group]:
+                if (
+                    not spec["metric"].strip()
+                    or spec["direction"] not in ("higher", "lower")
+                    or spec["unit"]
+                    not in ("%", "score", "s", "tokens", "steps", "months", "MB", "USD")
+                ):
+                    raise ValueError(f"Invalid measurement for {tag}")
             if table.get("addressing") == "source_line":
                 if "column" not in group or set(group.get("row_labels", {})) != set(
                     group["values"]
                 ):
                     raise ValueError(f"Each source line needs a checked row label for {tag}")
+                anchors = group.get("continuation_sources", {})
+                required = {
+                    key: table["continuations"][key]
+                    for key in group["values"]
+                    if key in table["continuations"]
+                }
+                if anchors != required:
+                    raise ValueError(f"Unconfirmed continuation for {tag}")
+                first = table["header"][1]
                 for key, labels in group["row_labels"].items():
-                    if (
-                        key in table["continuations"]
-                        or not labels
-                        or not all(
-                            value
-                            and lookup.get(key, {}).get(field) == value
-                            and field != group["column"]
-                            for field, value in labels.items()
-                        )
-                    ):
+                    if not labels or first not in labels or key not in lookup:
                         raise ValueError(f"Unresolved row label for {tag} {key}")
+                    for field, value in labels.items():
+                        origin = anchors.get(key, key) if field == first else key
+                        if (
+                            not value
+                            or lookup.get(origin, {}).get(field) != value
+                            or field == group["column"]
+                        ):
+                            raise ValueError(f"Unresolved row label for {tag} {key}")
+            elif "continuation_sources" in group or "row_labels" in group:
+                raise ValueError(f"Unexpected source-line metadata for {tag}")
+            pattern = PAIRED if components else SPREAD if statistic else VALUE
             for label, expected in group["values"].items():
                 row = group.get("row", label)
                 col = group.get("column", label)
                 coord = (tag, row, col)
                 if (
                     coord in used
+                    or row in exclusions.get("row", {})
+                    or col in exclusions.get("column", {})
                     or lookup.get(row, {}).get(col) != expected
-                    or not (SPREAD if statistic else VALUE).fullmatch(expected)
+                    or not pattern.fullmatch(expected)
                     or (expected.endswith("%") and group["unit"] != "%")
-                    or (expected.endswith("달러") != (group["unit"] == "USD"))
+                    or (expected.endswith("달러") != (group.get("unit") == "USD"))
                     or ("(계산)" in col or col in ("차이", "Δ", "Change"))
                 ):
                     raise ValueError(f"Unmatched or duplicate evidence {coord}")
@@ -413,9 +560,40 @@ def attach_checks(posts: dict[str, Any], notes: list[dict[str, Any]]) -> list[st
                         "dispersion": spread.replace(",", ""),
                     }
             check.update(members=list(group["values"]), url=note["url"])
-            table.setdefault("checks", []).append(check)
+            if components:
+                check.pop("components")
+                for pos, component in enumerate(components):
+                    table.setdefault("checks", []).append(
+                        {
+                            **check,
+                            **component,
+                            "component": component["metric"],
+                            "component_index": pos,
+                            "component_order": [c["metric"] for c in components],
+                        }
+                    )
+            else:
+                table.setdefault("checks", []).append(check)
             table["grade"] = "source_checked_subset"
     return sorted(stale)
+
+
+def review_step(post: dict[str, Any]) -> str:
+    """Route an unchecked review to its first unresolved task, without conferring a grade."""
+    if post["evidence"].get("warning"):
+        return "verify_measurement"
+    if not (post["arxiv"] or post["doi"]):
+        return "identify_paper"
+    if not post["arxiv"] or "v" not in post["arxiv"]:
+        return "confirm_edition"
+    if any(
+        t.get("url", "").startswith(f"https://arxiv.org/pdf/{post['arxiv']}#page=")
+        for t in post["tables"]
+    ):
+        return "check_cited_page"
+    if any(t.get("nearby_references") for t in post["tables"]):
+        return "locate_reference"
+    return "find_original_table"
 
 
 def build(repo: Path, rev: str, *, notes_path: Path | None = None) -> dict[str, Any]:
@@ -465,6 +643,7 @@ def build(repo: Path, rev: str, *, notes_path: Path | None = None) -> dict[str, 
             "doi": facts.pop("doi"),
             "blob": blobs[primary],
             "evidence": facts,
+            "passages": passages(text, include_text=bool(facts["sources"])),
             "links": sorted(set(re.findall(r"/blog/([a-zA-Z0-9_-]+)", body + text))),
             "tables": found,
         }
@@ -487,6 +666,8 @@ def build(repo: Path, rev: str, *, notes_path: Path | None = None) -> dict[str, 
             if post["tables"]
             else "no_addressable_table"
         )
+        if post["evidence"]["outcome"] == "needs_source_review":
+            post["evidence"]["review_step"] = review_step(post)
     return {"revision": commit, "stale_checks": stale, "posts": posts}
 
 
@@ -498,6 +679,9 @@ def coverage(data: dict[str, Any]) -> dict[str, Any]:
         "revision": data["revision"],
         "reviews": len(entries),
         "outcomes": dict(Counter(p["evidence"]["outcome"] for p in entries)),
+        "review_steps": dict(
+            Counter(p["evidence"]["review_step"] for p in entries if "review_step" in p["evidence"])
+        ),
         "with_source_links": sum(bool(p["evidence"]["sources"]) for p in entries),
         "with_condition_hints": sum(
             bool(set(p["evidence"]["condition_lines"]) & CONTROL_KEYS) for p in entries
@@ -513,7 +697,11 @@ def coverage(data: dict[str, Any]) -> dict[str, Any]:
         "measurement_warnings": sum("warning" in p["evidence"] for p in entries),
         "checked_tables": sum("checks" in t for t in ts),
         "comparison_groups": len(groups),
-        "checked_cells": sum(len(g["members"]) for g in groups),
+        "checked_cells": sum(len(g["members"]) for g in groups if not g.get("component_index")),
+        "checked_measurements": sum(len(g["members"]) for g in groups),
+        "paired_tables": sum("paired" in t["value_kinds"] for t in ts),
+        "reviews_with_passages": sum(bool(p["passages"]) for p in entries),
+        "passages": sum(len(p["passages"]) for p in entries),
         "distinct_pairs": sum(comb(len(g["members"]), 2) for g in groups),
         "stale_checks": data["stale_checks"],
     }
@@ -547,6 +735,7 @@ if __name__ == "__main__":
             slug: {
                 **p["evidence"],
                 "title": p["title"],
+                "passages": p["passages"],
                 "url": "https://jiphyeonjeon.kr/blog/"
                 + slug
                 + ("?view=deep" if p["evidence"]["view"] == "deep" else ""),
@@ -565,6 +754,8 @@ if __name__ == "__main__":
                             "header",
                             "grade",
                             "checks",
+                            "exclusions",
+                            "exclusion_source",
                             "nearby_references",
                             "rows",
                             "url",

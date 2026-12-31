@@ -39,6 +39,9 @@ class Observation(BaseModel):
     line: int | None = Field(default=None, ge=1)
     row: Label | None = None
     column: Label | None = None
+    component: Label | None = Field(
+        default=None, description="Exact named component of a reviewed paired cell, such as R@5."
+    )
     dataset: Label | None = None
     split: Label | None = None
     model: Label | None = None
@@ -55,6 +58,8 @@ class Observation(BaseModel):
     def source_fields(self) -> Observation:
         private = (self.session_id, self.claim_id)
         public = (self.review_slug, self.line, self.row, self.column)
+        if self.component and not self.review_slug:
+            raise ValueError("component requires a public table coordinate.")
         if self.review_blob and not self.review_slug:
             raise ValueError("review_blob requires a public review.")
         if not ((all(private) and not any(public)) or (all(public) and not any(private))):
@@ -85,7 +90,7 @@ def _observed_cell(item: Observation, evidence: list[dict[str, Any]]) -> dict[st
             "basis": "verified_cell" if grounded else "unverified",
         }
     assert item.review_slug and item.line and item.row and item.column
-    cell = editorial_cell(item.review_slug, item.line, item.row, item.column)
+    cell = editorial_cell(item.review_slug, item.line, item.row, item.column, item.component)
     if item.review_blob and cell["blob"] != item.review_blob:
         raise ValueError(
             "기존 판단과 다른 리뷰 판본입니다. 인용 위치와 실험 조건을 다시 확인하세요."
@@ -98,7 +103,7 @@ def _observation(
 ) -> dict[str, Any]:
     source = _observed_cell(item, evidence)
     metric = source.get("metric", source.get("column", ""))
-    value, unit = measurement(source.get("value", ""), metric)
+    value, unit = measurement(source.get("selected_value", source.get("value", "")), metric)
     if statistic == "mean" and source.get("statistic", {}).get("center") == "mean":
         value = source["mean"]
     unit = unit or source.get("unit")
@@ -160,6 +165,12 @@ def _compare(a: dict[str, Any], b: dict[str, Any], mode: str) -> dict[str, Any]:
             mismatched.append(key)
     for record in (a, b):
         source = record["source"]
+        if (
+            source.get("available_components")
+            and not source.get("component")
+            and "component" not in missing
+        ):
+            missing.append("component")
         if source.get("warning") and "measurement_status" not in missing:
             missing.append("measurement_status")
         if (
@@ -239,7 +250,20 @@ def register(
         evidence_only: bool = False,
         outcome: Literal["checked_subset", "needs_source_review", "no_addressable_table"]
         | None = None,
-        table_kind: Literal["grouped", "uncertainty", "footnote", "interval", "formatted", "scalar"]
+        review_step: Literal[
+            "verify_measurement",
+            "identify_paper",
+            "confirm_edition",
+            "check_cited_page",
+            "locate_reference",
+            "find_original_table",
+        ]
+        | None = None,
+        passage_kind: Literal["all", "method", "question", "evaluation", "limitations", "overview"]
+        | None = None,
+        table_kind: Literal[
+            "paired", "grouped", "uncertainty", "footnote", "interval", "formatted", "scalar"
+        ]
         | None = None,
         offset: Annotated[int, Field(ge=0)] = 0,
     ) -> dict[str, Any]:
@@ -247,13 +271,16 @@ def register(
         pass the exact slug as query and a returned line as table_line. Use evidence_only
         for tables with source-checked comparison groups. Only listed member cells are
         checked. Use * and next_offset to page through the catalog. Search by DOI,
-        dataset or metric. For review triage use outcome or table_kind. In grouped
+        dataset or metric. Use review_step to locate pending source checks, outcome
+        for review status and table_kind for the table layout. In grouped
         tables use the returned line keys, never fill blank labels from a previous row.
+        For non-numeric evidence, use passage_kind="all" or a specific reading purpose.
+        Excerpts are editorial text, not verified claims or input for a delta.
         Extracted terms are editorial hints only. Shared tags and
         links do not imply scientific agreement. Cite the review and check the original.
         """
         if table_line is not None:
-            if offset or outcome or table_kind:
+            if offset or outcome or table_kind or passage_kind or review_step:
                 raise ValueError("단일 표 조회에는 목록용 필터나 offset을 사용할 수 없습니다.")
             return review_table(query, table_line, evidence_only=evidence_only)
         return search_knowledge(
@@ -262,7 +289,9 @@ def register(
             evidence_only=evidence_only,
             offset=offset,
             outcome=outcome,
+            review_step=review_step,
             table_kind=table_kind,
+            passage_kind=passage_kind,
         )
 
     @mcp.tool(annotations=ToolAnnotations(title="Compare paper results", readOnlyHint=True))
@@ -287,6 +316,8 @@ def register(
         sources. For editorial checks select two members of one group, holding its
         row or column fixed. State original_table, source URL and caveat. Never label a
         review as replication. Leave unknown controls null.
+        Set component on each paired observation to the exact same name in checks.
+        Never split slash values without an explicit checked component.
         For checked mean ± SD observations, set statistic="mean" only to compare
         reported means. State SD and run count, without a significance or pass claim.
         Use scenario only for an explicitly requested what-if, never to bypass a mismatch.

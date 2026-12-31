@@ -101,6 +101,11 @@ async def _exercise_catalog(client):
                             }
                         )
                         raw = matrix[row][column].removesuffix("%").removesuffix("달러")
+                        if "component" in check:
+                            index = check["component_index"]
+                            assert check["component_order"][index] == check["component"]
+                            coords[-1]["component"] = check["component"]
+                            raw = raw.split("/")[index].strip()
                         if check.get("statistic"):
                             assert "±" in raw
                             raw, spread = raw.split("±")
@@ -132,10 +137,40 @@ async def _exercise_catalog(client):
                                     1 if check["direction"] == "higher" else -1
                                 )
         offset = page["next_offset"]
-    assert len(seen) == page["checked_reviews"] and pairs >= 1000
+    assert len(seen) == page["checked_reviews"] and pairs >= 1732
     print(
         f"PASS: stdio catalog {len(seen)} reviews, {tables} tables, {groups} groups, {pairs} pairs"
     )
+
+    offset = 0
+    unmeasured = set()
+    while offset is not None:
+        page = await _call(
+            client,
+            "search_review_knowledge",
+            query="*",
+            outcome="no_addressable_table",
+            passage_kind="all",
+            offset=offset,
+            limit=10,
+        )
+        for post in page["results"]:
+            assert not post["tables"] and post["passages"]
+            assert all(
+                p["grade"] == "editorial_excerpt" and p["line"] > 0 for p in post["passages"]
+            )
+            unmeasured.add(post["slug"])
+        offset = page["next_offset"]
+    assert len(unmeasured) == page["matches"] > 0 and unmeasured.isdisjoint(seen)
+    print(f"PASS: stdio passages for all {len(unmeasured)} reviews without addressable tables")
+
+    cells = [
+        dict(review_slug="gfm-rag", line=58, row=row, column="HotpotQA", component=metric)
+        for row, metric in (("ColBERTv2", "R@2"), ("GFM-RAG (한 번 검색)", "R@5"))
+    ]
+    mixed = await _call(client, "compare_papers", observations=cells)
+    assert "difference" not in mixed["comparisons"][0]
+    assert "metric" in mixed["comparisons"][0]["mismatched"]
 
 
 async def _exercise(tmp_path, port, sid, password, python):
