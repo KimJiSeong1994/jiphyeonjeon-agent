@@ -49,6 +49,8 @@ def _table_card(table: dict[str, Any]) -> dict[str, Any]:
             for k in ("line", "end_line", "header", "grade", "url", "citation")
             if k in table
         },
+        "addressing": table.get("addressing", "row_label"),
+        "value_kinds": table["value_kinds"],
         "checked_cells": sum(len(g["members"]) for g in checks),
         "datasets": sorted({g["conditions"]["dataset"] for g in checks}),
         "metrics": sorted({g["metric"] for g in checks}),
@@ -62,7 +64,13 @@ def _review_url(slug: str, post: dict[str, Any]) -> str:
 
 
 def search_knowledge(
-    query: str, limit: int, *, evidence_only: bool = False, offset: int = 0
+    query: str,
+    limit: int,
+    *,
+    evidence_only: bool = False,
+    offset: int = 0,
+    outcome: str | None = None,
+    table_kind: str | None = None,
 ) -> dict[str, Any]:
     index = _index()
     posts = index["posts"]
@@ -70,10 +78,25 @@ def search_knowledge(
     terms = set(re.findall(r"[\w.-]+", q))
     paper = re.search(r"\b\d{4}\.\d{4,5}(?:v\d+)?\b", q)
     doi = re.search(r"\b10\.\d{4,9}/[\w./-]+", q)
+    if evidence_only and outcome not in (None, "checked_subset"):
+        raise ValueError("대조 완료 표 필터와 선택한 검토 상태가 충돌합니다.")
     hits = []
+    selected: dict[str, list[dict[str, Any]]] = {}
     for slug, post in posts.items():
         checked = post["evidence"]["outcome"] == "checked_subset"
-        if evidence_only and not checked:
+        if outcome and post["evidence"]["outcome"] != outcome:
+            continue
+        searched = [
+            t
+            for t in post["tables"]
+            if (not evidence_only or t.get("checks"))
+            and (
+                not table_kind
+                or table_kind in t["value_kinds"]
+                or (table_kind == "grouped" and t.get("addressing") == "source_line")
+            )
+        ]
+        if not searched and (table_kind or evidence_only):
             continue
         tags = _tags(post)
         title = post["title"].casefold()
@@ -87,9 +110,6 @@ def search_knowledge(
             ref = (post["arxiv"] or "").casefold()
             score = int(paper[0] in {ref, ref.split("v")[0], *post["evidence"]["checked_versions"]})
         else:
-            searched = [
-                table for table in post["tables"] if not evidence_only or table.get("checks")
-            ]
             facts = " ".join(
                 " ".join([g["metric"], *g["conditions"].values()])
                 for table in searched
@@ -121,11 +141,12 @@ def search_knowledge(
             )
         if score:
             hits.append((-score, not checked, slug))
+            selected[slug] = searched
     results = []
     for _, _, slug in sorted(hits)[offset : offset + limit]:
         post = posts[slug]
         evidence = post["evidence"]
-        cards = [_table_card(t) for t in post["tables"] if not evidence_only or t.get("checks")]
+        cards = [_table_card(t) for t in selected[slug]]
         cards.sort(key=lambda c: -c["checked_cells"])
         results.append(
             {
@@ -163,6 +184,7 @@ def review_table(slug: str, line: int, *, evidence_only: bool = False) -> dict[s
                     "blob": post["blob"],
                     "source": "editorial_review",
                     "view": post["evidence"]["view"],
+                    "warning": post["evidence"].get("warning"),
                     "review_url": _review_url(slug, post),
                     **table,
                 }
@@ -183,6 +205,13 @@ def editorial_cell(slug: str, line: int, row: str, column: str) -> dict[str, Any
         basis="editorial_transcription",
         grade="editorial_only",
     )
+    if table.get("warning"):
+        source["warning"] = table["warning"]
+    if table.get("addressing") == "source_line":
+        source["addressing"] = "source_line"
+        source["original_label"] = found[1]
+        if row in table["continuations"]:
+            source["continuation_of"] = table["continuations"][row]
     for i, g in enumerate(table.get("checks", [])):
         # Only the explicitly listed intersection receives the conditions.
         if g.get("row") == row and column in g["members"]:
@@ -208,5 +237,11 @@ def editorial_cell(slug: str, line: int, row: str, column: str) -> dict[str, Any
             grade="source_checked",
             group=f"{slug}:{line}:{i}",
         )
+        if "row_labels" in g:
+            source["row_labels"] = g["row_labels"][method]
+            source["method_label"] = " · ".join(source["row_labels"].values())
+        if "statistic" in g:
+            source["statistic"] = g["statistic"]
+            source.update(g["summaries"][method])
         break
     return source

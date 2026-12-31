@@ -384,5 +384,183 @@
     {"column":"C-eval","values":{"(6) 기준선":"43.11","(7) 기준선+샌드위치 노름":"52.04","(10) SDPA 요소별":"53.91"},"metric":"few-shot score","unit":"score","direction":"higher","original_table":"Table 2","conditions":{"dataset":"C-eval","split":"Table 2 evaluation","model":"1.7B dense, 48 layers","budget":"400B tokens, batch 1024","protocol":"max LR 8e-3"},"caveat":"층수·토큰 수·배치 크기·최대 학습률이 일치하는 그룹 안에서만 비교한다."},
     {"column":"CMMLU","values":{"(6) 기준선":"42.63","(7) 기준선+샌드위치 노름":"51.72","(10) SDPA 요소별":"53.80"},"metric":"few-shot score","unit":"score","direction":"higher","original_table":"Table 2","conditions":{"dataset":"CMMLU","split":"Table 2 evaluation","model":"1.7B dense, 48 layers","budget":"400B tokens, batch 1024","protocol":"max LR 8e-3"},"caveat":"층수·토큰 수·배치 크기·최대 학습률이 일치하는 그룹 안에서만 비교한다."}
   ]
+},
+{
+  "slug": "agent-memory-distillation",
+  "line": 271,
+  "blob": "4832f36d672845241abe0396659f3b69df2bfbdb",
+  "url": "https://arxiv.org/pdf/2608.07169v1#page=15",
+  "groups": [
+    {"column":"AppWorld","original_table":"Table 5","caveat":"다섯 번 반복한 평균과 표준편차다. 평균 차이는 통계적 유의성이나 별도 과제 분할에서의 성과를 뜻하지 않는다.","values":{"Zero-shot":"14.48 ± 0.69","AMD":"49.60 ± 0.91"},"metric":"success rate","unit":"%","direction":"higher","conditions":{"dataset":"AppWorld","split":"test_normal, 168 tasks","model":"Qwen3-4B","budget":"5 repeated evaluations","protocol":"Appendix B, zero-shot vs AMD; mean ± SD"},"statistic":{"center":"mean","spread":"sd","runs":5}},
+    {"column":"BFCL V3","original_table":"Table 5","caveat":"다섯 번 반복한 평균과 표준편차다. 평균 차이는 통계적 유의성이나 별도 과제 분할에서의 성과를 뜻하지 않는다.","values":{"Zero-shot":"15.33 ± 0.76","AMD":"38.67 ± 0.58"},"metric":"success rate","unit":"%","direction":"higher","conditions":{"dataset":"BFCL V3","split":"multi-turn base, 200 tasks","model":"Qwen3-4B","budget":"5 repeated evaluations","protocol":"Appendix B, zero-shot vs AMD; mean ± SD"},"statistic":{"center":"mean","spread":"sd","runs":5}},
+    {"column":"ToolSandbox","original_table":"Table 5","caveat":"다섯 번 반복한 평균과 표준편차다. 평균 차이는 통계적 유의성이나 별도 과제 분할에서의 성과를 뜻하지 않는다.","values":{"Zero-shot":"16.54 ± 0.44","AMD":"20.16 ± 0.78"},"metric":"success rate","unit":"%","direction":"higher","conditions":{"dataset":"ToolSandbox","split":"base, 129 scenarios","model":"Qwen3-4B","budget":"5 repeated evaluations","protocol":"Appendix B, zero-shot vs AMD; mean ± SD"},"statistic":{"center":"mean","spread":"sd","runs":5}}
+  ]
+},
+{
+  "slug": "agent-memory-distillation",
+  "line": 317,
+  "blob": "4832f36d672845241abe0396659f3b69df2bfbdb",
+  "url": "https://arxiv.org/pdf/2608.07169v1#page=8",
+  "groups": [
+    {"column":"성공률","original_table":"Table 4","caveat":"Workflow·Subtask·Function의 표현 방식을 함께 표시한다. 코드와 텍스트의 토큰 비용은 통제되지 않았다.","values":{"L319":"44.05","L320":"49.40","L321":"23.21","L322":"47.62","L323":"26.19"},"metric":"success rate","unit":"%","direction":"higher","conditions":{"dataset":"AppWorld","split":"test_normal, 168 tasks","model":"Qwen3-4B with GPT-5-mini teacher","budget":"top 1 per enabled memory component","protocol":"Table 4 memory representation"},"row_labels":{"L319":{"Workflow":"Code","Subtask":"Code","Function":"Code"},"L320":{"Workflow":"Text","Subtask":"Code","Function":"Code"},"L321":{"Workflow":"Text","Subtask":"Text","Function":"Code"},"L322":{"Workflow":"Text","Subtask":"Code","Function":"Text"},"L323":{"Workflow":"Text","Subtask":"Text","Function":"Text"}}}
+  ]
+},
+{
+  "slug": "a-mem",
+  "line": 128,
+  "blob": "9f0b4d1f9e314adf156757ea3a20fc90c929b09d",
+  "url": "https://arxiv.org/html/2502.12110v11",
+  "groups": [
+    {"column":"MH F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L130":"25.02","L131":"9.15","L132":"5.00","L133":"26.65","L134":"27.02"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Multi Hop","model":"GPT-4o-mini","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L130":{"모델":"GPT 4o-mini","방법":"LOCOMO"},"L131":{"모델":"GPT 4o-mini","방법":"READAGENT"},"L132":{"모델":"GPT 4o-mini","방법":"MEMORYBANK"},"L133":{"모델":"GPT 4o-mini","방법":"MEMGPT"},"L134":{"모델":"GPT 4o-mini","방법":"A-MEM"}}},
+    {"column":"MH BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L130":"19.75","L131":"6.48","L132":"4.77","L133":"17.72","L134":"20.09"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Multi Hop","model":"GPT-4o-mini","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L130":{"모델":"GPT 4o-mini","방법":"LOCOMO"},"L131":{"모델":"GPT 4o-mini","방법":"READAGENT"},"L132":{"모델":"GPT 4o-mini","방법":"MEMORYBANK"},"L133":{"모델":"GPT 4o-mini","방법":"MEMGPT"},"L134":{"모델":"GPT 4o-mini","방법":"A-MEM"}}},
+    {"column":"T F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L130":"18.41","L131":"12.60","L132":"9.68","L133":"25.52","L134":"45.85"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Temporal","model":"GPT-4o-mini","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L130":{"모델":"GPT 4o-mini","방법":"LOCOMO"},"L131":{"모델":"GPT 4o-mini","방법":"READAGENT"},"L132":{"모델":"GPT 4o-mini","방법":"MEMORYBANK"},"L133":{"모델":"GPT 4o-mini","방법":"MEMGPT"},"L134":{"모델":"GPT 4o-mini","방법":"A-MEM"}}},
+    {"column":"T BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L130":"14.77","L131":"8.87","L132":"6.99","L133":"19.44","L134":"36.67"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Temporal","model":"GPT-4o-mini","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L130":{"모델":"GPT 4o-mini","방법":"LOCOMO"},"L131":{"모델":"GPT 4o-mini","방법":"READAGENT"},"L132":{"모델":"GPT 4o-mini","방법":"MEMORYBANK"},"L133":{"모델":"GPT 4o-mini","방법":"MEMGPT"},"L134":{"모델":"GPT 4o-mini","방법":"A-MEM"}}},
+    {"column":"OD F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L130":"12.04","L131":"5.31","L132":"5.56","L133":"9.15","L134":"12.14"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Open Domain","model":"GPT-4o-mini","budget":"method-specific context lengths, A-MEM k=50","protocol":"Table 1 category-level QA"},"row_labels":{"L130":{"모델":"GPT 4o-mini","방법":"LOCOMO"},"L131":{"모델":"GPT 4o-mini","방법":"READAGENT"},"L132":{"모델":"GPT 4o-mini","방법":"MEMORYBANK"},"L133":{"모델":"GPT 4o-mini","방법":"MEMGPT"},"L134":{"모델":"GPT 4o-mini","방법":"A-MEM"}}},
+    {"column":"OD BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L130":"11.16","L131":"5.12","L132":"5.94","L133":"7.44","L134":"12.00"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Open Domain","model":"GPT-4o-mini","budget":"method-specific context lengths, A-MEM k=50","protocol":"Table 1 category-level QA"},"row_labels":{"L130":{"모델":"GPT 4o-mini","방법":"LOCOMO"},"L131":{"모델":"GPT 4o-mini","방법":"READAGENT"},"L132":{"모델":"GPT 4o-mini","방법":"MEMORYBANK"},"L133":{"모델":"GPT 4o-mini","방법":"MEMGPT"},"L134":{"모델":"GPT 4o-mini","방법":"A-MEM"}}},
+    {"column":"Adv F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L130":"69.23","L131":"9.81","L132":"7.36","L133":"43.29","L134":"50.03"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Adversarial","model":"GPT-4o-mini","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L130":{"모델":"GPT 4o-mini","방법":"LOCOMO"},"L131":{"모델":"GPT 4o-mini","방법":"READAGENT"},"L132":{"모델":"GPT 4o-mini","방법":"MEMORYBANK"},"L133":{"모델":"GPT 4o-mini","방법":"MEMGPT"},"L134":{"모델":"GPT 4o-mini","방법":"A-MEM"}}},
+    {"column":"Adv BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L130":"68.75","L131":"9.02","L132":"6.48","L133":"42.73","L134":"49.47"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Adversarial","model":"GPT-4o-mini","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L130":{"모델":"GPT 4o-mini","방법":"LOCOMO"},"L131":{"모델":"GPT 4o-mini","방법":"READAGENT"},"L132":{"모델":"GPT 4o-mini","방법":"MEMORYBANK"},"L133":{"모델":"GPT 4o-mini","방법":"MEMGPT"},"L134":{"모델":"GPT 4o-mini","방법":"A-MEM"}}},
+    {"column":"MH F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"28.00","L136":"14.61","L137":"6.49","L138":"30.36","L139":"32.86"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Multi Hop","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"MH BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"18.47","L136":"9.95","L137":"4.69","L138":"22.83","L139":"23.76"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Multi Hop","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"T F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"9.09","L136":"4.16","L137":"2.47","L138":"17.29","L139":"39.41"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Temporal","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"T BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"5.78","L136":"3.19","L137":"2.43","L138":"13.18","L139":"31.23"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Temporal","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"OD F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"16.47","L136":"8.84","L137":"6.43","L138":"12.24","L139":"17.10"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Open Domain","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=50","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"OD BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"14.80","L136":"8.37","L137":"5.30","L138":"11.87","L139":"15.84"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Open Domain","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=50","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"SH F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"61.56","L136":"12.46","L137":"8.28","L138":"60.16","L139":"48.43"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Single Hop","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=50","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"SH BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"54.19","L136":"10.29","L137":"7.10","L138":"53.35","L139":"42.97"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Single Hop","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=50","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"Adv F1","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"52.61","L136":"6.81","L137":"4.42","L138":"34.96","L139":"36.35"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Adversarial","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}},
+    {"column":"Adv BLEU","original_table":"Table 1","caveat":"질문 유형별 보고 점수다. 방법별 실제 입력 길이는 다르며 A-MEM의 검색 수 선택에 독립 검증셋을 썼는지는 확인되지 않았다.","values":{"L135":"51.13","L136":"6.13","L137":"3.67","L138":"34.25","L139":"35.53"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Adversarial","model":"GPT-4o","budget":"method-specific context lengths, A-MEM k=40","protocol":"Table 1 category-level QA"},"row_labels":{"L135":{"모델":"GPT 4o","방법":"LOCOMO"},"L136":{"모델":"GPT 4o","방법":"READAGENT"},"L137":{"모델":"GPT 4o","방법":"MEMORYBANK"},"L138":{"모델":"GPT 4o","방법":"MEMGPT"},"L139":{"모델":"GPT 4o","방법":"A-MEM"}}}
+  ]
+},
+{
+  "slug": "a-mem",
+  "line": 215,
+  "blob": "9f0b4d1f9e314adf156757ea3a20fc90c929b09d",
+  "url": "https://arxiv.org/html/2502.12110v11",
+  "groups": [
+    {"column":"MH F1","original_table":"Table 3","caveat":"동일한 GPT-4o-mini에서 링크 생성과 기억 진화 구성 요소를 바꾼 실험이다. 본문과 보조 도판의 값이 다른 Single Hop은 제외했다.","values":{"w/o LG & ME":"9.65","w/o ME":"21.35","A-MEM":"27.02"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Multi Hop","model":"GPT-4o-mini","budget":"Table 8 category retrieval k=40","protocol":"Table 3 memory ablation"}},
+    {"column":"MH BLEU-1","original_table":"Table 3","caveat":"동일한 GPT-4o-mini에서 링크 생성과 기억 진화 구성 요소를 바꾼 실험이다. 본문과 보조 도판의 값이 다른 Single Hop은 제외했다.","values":{"w/o LG & ME":"7.09","w/o ME":"15.13","A-MEM":"20.09"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Multi Hop","model":"GPT-4o-mini","budget":"Table 8 category retrieval k=40","protocol":"Table 3 memory ablation"}},
+    {"column":"T F1","original_table":"Table 3","caveat":"동일한 GPT-4o-mini에서 링크 생성과 기억 진화 구성 요소를 바꾼 실험이다. 본문과 보조 도판의 값이 다른 Single Hop은 제외했다.","values":{"w/o LG & ME":"24.55","w/o ME":"31.24","A-MEM":"45.85"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Temporal","model":"GPT-4o-mini","budget":"Table 8 category retrieval k=40","protocol":"Table 3 memory ablation"}},
+    {"column":"T BLEU-1","original_table":"Table 3","caveat":"동일한 GPT-4o-mini에서 링크 생성과 기억 진화 구성 요소를 바꾼 실험이다. 본문과 보조 도판의 값이 다른 Single Hop은 제외했다.","values":{"w/o LG & ME":"19.48","w/o ME":"27.31","A-MEM":"36.67"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Temporal","model":"GPT-4o-mini","budget":"Table 8 category retrieval k=40","protocol":"Table 3 memory ablation"}},
+    {"column":"OD F1","original_table":"Table 3","caveat":"동일한 GPT-4o-mini에서 링크 생성과 기억 진화 구성 요소를 바꾼 실험이다. 본문과 보조 도판의 값이 다른 Single Hop은 제외했다.","values":{"w/o LG & ME":"7.77","w/o ME":"10.13","A-MEM":"12.14"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Open Domain","model":"GPT-4o-mini","budget":"Table 8 category retrieval k=50","protocol":"Table 3 memory ablation"}},
+    {"column":"OD BLEU-1","original_table":"Table 3","caveat":"동일한 GPT-4o-mini에서 링크 생성과 기억 진화 구성 요소를 바꾼 실험이다. 본문과 보조 도판의 값이 다른 Single Hop은 제외했다.","values":{"w/o LG & ME":"6.70","w/o ME":"10.85","A-MEM":"12.00"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Open Domain","model":"GPT-4o-mini","budget":"Table 8 category retrieval k=50","protocol":"Table 3 memory ablation"}},
+    {"column":"Adv F1","original_table":"Table 3","caveat":"동일한 GPT-4o-mini에서 링크 생성과 기억 진화 구성 요소를 바꾼 실험이다. 본문과 보조 도판의 값이 다른 Single Hop은 제외했다.","values":{"w/o LG & ME":"15.32","w/o ME":"44.16","A-MEM":"50.03"},"metric":"F1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Adversarial","model":"GPT-4o-mini","budget":"Table 8 category retrieval k=40","protocol":"Table 3 memory ablation"}},
+    {"column":"Adv BLEU-1","original_table":"Table 3","caveat":"동일한 GPT-4o-mini에서 링크 생성과 기억 진화 구성 요소를 바꾼 실험이다. 본문과 보조 도판의 값이 다른 Single Hop은 제외했다.","values":{"w/o LG & ME":"18.02","w/o ME":"45.33","A-MEM":"49.47"},"metric":"BLEU-1","unit":"score","direction":"higher","conditions":{"dataset":"LoCoMo","split":"Adversarial","model":"GPT-4o-mini","budget":"Table 8 category retrieval k=40","protocol":"Table 3 memory ablation"}}
+  ]
+},
+{
+  "slug": "communitykv",
+  "line": 39,
+  "blob": "37a2d53c6aa09714d05f7710a017de4d88b1ca66",
+  "url": "https://arxiv.org/html/2610.00418v1",
+  "groups": [
+    {"column":"LongBench v2·4,096토큰 정확도","original_table":"Table 6","caveat":"정확도 대조다. 헤드와 그룹별 실행 속도 및 장치별 비용은 따로 측정해야 한다.","values":{"쿼리 헤드마다 하나":"32.0%","같은 KV를 공유하는 쿼리 그룹마다 하나":"31.8%","층마다 하나":"21.5%"},"metric":"accuracy","unit":"%","direction":"higher","conditions":{"dataset":"LongBench v2","split":"Table 6 ablation","model":"Qwen3-14B","budget":"4096 tokens","protocol":"graph aggregation granularity"}}
+  ]
+},
+{
+  "slug": "core-deep-research",
+  "line": 115,
+  "blob": "9bcb0f4a4effdf01428ebbe8b2dc89c78b7f2e58",
+  "url": "https://arxiv.org/html/2611.07859v1",
+  "groups": [
+    {"column":"답변 정확도","original_table":"Table 2","caveat":"동일 색인을 쓴 도구 사용 구성끼리 비교한다. 검색이 없는 설정은 제외했다. 고정 문서 평가이며 실시간 웹 성능은 아니다.","values":{"거친 검색만: AgentIR-4B 내적 순위":"62.61%","coarse-to-fine 검색만: 재정렬과 구절 선별 추가":"70.84%","전체 CORE: 문맥 확장과 중복 제거 추가":"80.12%"},"metric":"answer accuracy","unit":"%","direction":"higher","conditions":{"dataset":"BrowseComp-Plus","split":"830 questions, 100K fixed documents","model":"Tongyi-DeepResearch-30B-A3B","budget":"fixed Tongyi context budget across tool-enabled runs","protocol":"Table 2, AgentIR-4B, identical inference settings"}}
+  ]
+},
+{
+  "slug": "agentworld",
+  "line": 180,
+  "blob": "162818f1f537920ef1131c8d9dd64494fbf7eeaa",
+  "url": "https://arxiv.org/html/2609.31590v1",
+  "groups": [
+    {"column":"SR","original_table":"Table 3","caveat":"역할과 통신 채널, 관측 가능한 정보가 함께 바뀐다. Oracle은 통신 상한을 보기 위한 설정이다.","values":{"사람의 공유 계획·통신 없음":"17.6%","통신 없음":"22.9%","역할·아이템을 한 에이전트에 통합":"28.6%","기본 blackbox 팀":"52.0%","Oracle communication":"60.0%"},"metric":"task success rate","unit":"%","direction":"higher","conditions":{"dataset":"AgentWorld","split":"Table 3 baseline evaluation","model":"Gemini 3 Flash","budget":"25 to 55 rounds depending on task","protocol":"same task-level success condition, communication variants"}}
+  ]
+},
+{
+  "slug": "ultrabert",
+  "line": 57,
+  "blob": "2a8783cbd65359b69ba5cc184d1ac405bed61314",
+  "url": "https://arxiv.org/html/2610.15028v1",
+  "groups": [
+    {"column":"GLUE","original_table":"Table 1","caveat":"30%와 50% 마스킹은 같은 1T 토큰을 사용했다. 더 큰 예산의 6%·15%는 제외했다.","values":{"30%":"88.3","50%":"87.5"},"metric":"GLUE composite","unit":"score","direction":"higher","conditions":{"dataset":"GLUE","split":"Table 1 downstream suite","model":"150M encoder","budget":"1T pretraining tokens","protocol":"single masking ratio ablation"}},
+    {"column":"BEIR 평균 nDCG@10","original_table":"Table 1","caveat":"30%와 50% 마스킹은 같은 1T 토큰을 사용했다. 더 큰 예산의 6%·15%는 제외했다.","values":{"30%":"44.2","50%":"45.0"},"metric":"nDCG@10","unit":"score","direction":"higher","conditions":{"dataset":"BEIR","split":"Table 1 downstream suite","model":"150M encoder","budget":"1T pretraining tokens","protocol":"single masking ratio ablation"}}
+  ]
+},
+{
+  "slug": "ultrabert",
+  "line": 74,
+  "blob": "2a8783cbd65359b69ba5cc184d1ac405bed61314",
+  "url": "https://arxiv.org/html/2610.15028v1",
+  "groups": [
+    {"column":"GLUE","original_table":"Table 1","caveat":"같은 배치 내 5%와 50% 마스킹 조합에서 공유 헤드와 분리 헤드만 비교한다.","values":{"{5%, 50%}, 공유 head":"88.9","{5%, 50%}, 분리 head":"89.4"},"metric":"GLUE composite","unit":"score","direction":"higher","conditions":{"dataset":"GLUE","split":"Table 1 downstream suite","model":"150M encoder","budget":"4:1 mixture of 5% and 50% masked sequences","protocol":"paired masking ratios, shared vs decoupled heads"}},
+    {"column":"BEIR 평균 nDCG@10","original_table":"Table 1","caveat":"같은 배치 내 5%와 50% 마스킹 조합에서 공유 헤드와 분리 헤드만 비교한다.","values":{"{5%, 50%}, 공유 head":"44.7","{5%, 50%}, 분리 head":"45.1"},"metric":"nDCG@10","unit":"score","direction":"higher","conditions":{"dataset":"BEIR","split":"Table 1 downstream suite","model":"150M encoder","budget":"4:1 mixture of 5% and 50% masked sequences","protocol":"paired masking ratios, shared vs decoupled heads"}}
+  ]
+},
+{
+  "slug": "declarative-attention",
+  "line": 103,
+  "blob": "4a9e4969a8b2af37b9766535a8105bead2d0894d",
+  "url": "https://arxiv.org/html/2609.02737v1",
+  "groups": [
+    {"column":"Gemma-4-31B","original_table":"Table 2","caveat":"모델 안에서 표본을 고정했다. 모델별 토크나이저와 길이 필터 때문에 모델 간 표본은 다를 수 있다.","values":{"Vanilla 정확도":"87.01%","DA-no-mask 정확도":"87.01%","DA 정확도":"85.74%"},"metric":"accuracy","unit":"%","direction":"higher","conditions":{"dataset":"15 long-context sources","split":"up to 128 examples per source, fixed seed","model":"Gemma-4-31B","budget":"244K input length filter","protocol":"Table 2 total average by attention method"}},
+    {"column":"Qwen-3.6-27B","original_table":"Table 2","caveat":"모델 안에서 표본을 고정했다. 모델별 토크나이저와 길이 필터 때문에 모델 간 표본은 다를 수 있다.","values":{"Vanilla 정확도":"85.31%","DA-no-mask 정확도":"84.62%","DA 정확도":"82.56%"},"metric":"accuracy","unit":"%","direction":"higher","conditions":{"dataset":"15 long-context sources","split":"up to 128 examples per source, fixed seed","model":"Qwen-3.6-27B","budget":"244K input length filter","protocol":"Table 2 total average by attention method"}}
+  ]
+},
+{
+  "slug": "declarative-attention",
+  "line": 194,
+  "blob": "4a9e4969a8b2af37b9766535a8105bead2d0894d",
+  "url": "https://arxiv.org/html/2609.02737v1",
+  "groups": [
+    {"row":"평균 정확도","original_table":"Table 10","caveat":"정확도나 비용 목표 중 하나가 충족되지 않은 여섯 소스만 선별한 결과다. 전체 벤치마크 평균으로 해석하지 않는다.","values":{"Vanilla":"63.28%","DA":"54.26%"},"metric":"accuracy","unit":"%","direction":"higher","conditions":{"dataset":"six selected failure sources","split":"Table 10 selected subset","model":"Gemma-4-31B","budget":"244K input length filter","protocol":"Appendix D failure analysis"}}
+  ]
+},
+{
+  "slug": "meta-harness",
+  "line": 27,
+  "blob": "cc3f89e2dc106c690077f35c54c4aa46608571fe",
+  "url": "https://arxiv.org/html/2603.28052v1",
+  "groups": [
+    {"column":"탐색 정확도 중앙값","original_table":"Table 3","caveat":"탐색 중 후보 성적을 요약한 값이다. 독립 테스트셋의 일반화 정확도로 해석하지 않는다.","values":{"코드 + 점수":"34.6%","코드 + 점수 + 모델이 쓴 요약":"34.9%","코드 + 점수 + 원본 실행 기록":"50.0%"},"metric":"median search accuracy","unit":"%","direction":"higher","conditions":{"dataset":"LawBench + Symptom2Disease + USPTO-50k","split":"online classification search candidates","model":"GPT-OSS-120B classifier","budget":"20 iterations, two candidates per iteration","protocol":"Table 3 proposer information ablation"}},
+    {"column":"최고 정확도","original_table":"Table 3","caveat":"탐색 중 후보 성적을 요약한 값이다. 독립 테스트셋의 일반화 정확도로 해석하지 않는다.","values":{"코드 + 점수":"41.3%","코드 + 점수 + 모델이 쓴 요약":"38.7%","코드 + 점수 + 원본 실행 기록":"56.7%"},"metric":"best search accuracy","unit":"%","direction":"higher","conditions":{"dataset":"LawBench + Symptom2Disease + USPTO-50k","split":"online classification search candidates","model":"GPT-OSS-120B classifier","budget":"20 iterations, two candidates per iteration","protocol":"Table 3 proposer information ablation"}}
+  ]
+},
+{
+  "slug": "r4t",
+  "line": 247,
+  "blob": "794271a0d19012a4aa8388f771ff987da77e1ff9",
+  "url": "https://arxiv.org/html/2603.06397v1",
+  "groups": [
+    {"column":"Recall@5K","original_table":"Table 2","caveat":"후보 집합에서 하나의 참조 코디를 회수한 결과다. 다양성이나 최종 추천 품질과 다르다.","values":{"Gemma3-4B":"6.0","R4T-FOLM·Gemma":"16.9","R4T-Diffusion·Gemma":"15.0"},"metric":"Recall@5K","unit":"score","direction":"higher","conditions":{"dataset":"Polyvore WSCR","split":"Task 2, 142472-item pool","model":"Gemma3-4B fan-out family","budget":"10 sub-queries or embeddings x 500 candidates","protocol":"Table 2 reference-based retrieval"}},
+    {"column":"Hit@5K","original_table":"Table 2","caveat":"후보 집합에서 하나의 참조 코디를 회수한 결과다. 다양성이나 최종 추천 품질과 다르다.","values":{"Gemma3-4B":"25.9","R4T-FOLM·Gemma":"54.4","R4T-Diffusion·Gemma":"54.1"},"metric":"Hit@5K","unit":"score","direction":"higher","conditions":{"dataset":"Polyvore WSCR","split":"Task 2, 142472-item pool","model":"Gemma3-4B fan-out family","budget":"10 sub-queries or embeddings x 500 candidates","protocol":"Table 2 reference-based retrieval"}},
+    {"column":"Recall@5K","original_table":"Table 2","caveat":"후보 집합에서 하나의 참조 코디를 회수한 결과다. 다양성이나 최종 추천 품질과 다르다.","values":{"Qwen3-4B":"10.1","R4T-FOLM·Qwen":"20.9","R4T-Diffusion·Qwen":"16.5"},"metric":"Recall@5K","unit":"score","direction":"higher","conditions":{"dataset":"Polyvore WSCR","split":"Task 2, 142472-item pool","model":"Qwen3-4B fan-out family","budget":"10 sub-queries or embeddings x 500 candidates","protocol":"Table 2 reference-based retrieval"}},
+    {"column":"Hit@5K","original_table":"Table 2","caveat":"후보 집합에서 하나의 참조 코디를 회수한 결과다. 다양성이나 최종 추천 품질과 다르다.","values":{"Qwen3-4B":"33.9","R4T-FOLM·Qwen":"64.6","R4T-Diffusion·Qwen":"57.5"},"metric":"Hit@5K","unit":"score","direction":"higher","conditions":{"dataset":"Polyvore WSCR","split":"Task 2, 142472-item pool","model":"Qwen3-4B fan-out family","budget":"10 sub-queries or embeddings x 500 candidates","protocol":"Table 2 reference-based retrieval"}}
+  ]
+},
+{
+  "slug": "agentprune",
+  "line": 249,
+  "blob": "f6fe7c4665efe8fc7b2b9ee35951948d4b05f45d",
+  "url": "https://arxiv.org/html/2410.02506v1",
+  "groups": [
+    {"column":"비용","original_table":"Table 3","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L251":"7.537달러","L252":"6.093달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"MMLU","split":"Table 3 task run","model":"AutoGen with GPT-4","budget":"5 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L251":{"데이터셋":"MMLU","방법":"AutoGen"},"L252":{"데이터셋":"MMLU","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 3","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L253":"8.828달러","L254":"7.342달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"HumanEval","split":"Table 3 task run","model":"AutoGen with GPT-4","budget":"5 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L253":{"데이터셋":"HumanEval","방법":"AutoGen"},"L254":{"데이터셋":"HumanEval","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 3","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L255":"73.21달러","L256":"59.60달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"GSM8K","split":"Table 3 task run","model":"AutoGen with GPT-4","budget":"5 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L255":{"데이터셋":"GSM8K","방법":"AutoGen"},"L256":{"데이터셋":"GSM8K","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 3","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L257":"47.60달러","L258":"23.05달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"MMLU","split":"Table 3 task run","model":"GPTSwarm with GPT-4","budget":"5 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L257":{"데이터셋":"MMLU","방법":"GPTSwarm"},"L258":{"데이터셋":"MMLU","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 3","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L259":"57.49달러","L260":"29.80달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"HumanEval","split":"Table 3 task run","model":"GPTSwarm with GPT-4","budget":"5 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L259":{"데이터셋":"HumanEval","방법":"GPTSwarm"},"L260":{"데이터셋":"HumanEval","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 3","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L261":"234.76달러","L262":"57.17달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"GSM8K","split":"Table 3 task run","model":"GPTSwarm with GPT-4","budget":"5 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L261":{"데이터셋":"GSM8K","방법":"GPTSwarm"},"L262":{"데이터셋":"GSM8K","방법":"+AgentPrune"}}}
+  ]
+},
+{
+  "slug": "agentprune",
+  "line": 272,
+  "blob": "f6fe7c4665efe8fc7b2b9ee35951948d4b05f45d",
+  "url": "https://arxiv.org/html/2410.02506v1",
+  "groups": [
+    {"column":"비용","original_table":"Table 5","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L274":"5.446달러","L275":"4.750달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"MMLU","split":"Table 5 task run","model":"AutoGen with GPT-4","budget":"3 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L274":{"데이터셋":"MMLU","방법":"AutoGen"},"L275":{"데이터셋":"MMLU","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 5","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L276":"6.242달러","L277":"5.282달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"HumanEval","split":"Table 5 task run","model":"AutoGen with GPT-4","budget":"3 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L276":{"데이터셋":"HumanEval","방법":"AutoGen"},"L277":{"데이터셋":"HumanEval","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 5","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L278":"41.92달러","L279":"33.71달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"GSM8K","split":"Table 5 task run","model":"AutoGen with GPT-4","budget":"3 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L278":{"데이터셋":"GSM8K","방법":"AutoGen"},"L279":{"데이터셋":"GSM8K","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 5","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L280":"24.99달러","L281":"15.65달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"MMLU","split":"Table 5 task run","model":"GPTSwarm with GPT-4","budget":"3 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L280":{"데이터셋":"MMLU","방법":"GPTSwarm"},"L281":{"데이터셋":"MMLU","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 5","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L282":"33.16달러","L283":"22.07달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"HumanEval","split":"Table 5 task run","model":"GPTSwarm with GPT-4","budget":"3 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L282":{"데이터셋":"HumanEval","방법":"GPTSwarm"},"L283":{"데이터셋":"HumanEval","방법":"+AgentPrune"}}},
+    {"column":"비용","original_table":"Table 5","caveat":"논문 당시 보고된 실험 비용이다. 현재 API 요금으로 환산하지 않는다. 표에 기재한 일부 토큰 비율과 성능 증감은 재계산과 달라 비교에서 제외했다.","values":{"L284":"68.34달러","L285":"35.29달러"},"metric":"reported cost","unit":"USD","direction":"lower","conditions":{"dataset":"GSM8K","split":"Table 5 task run","model":"GPTSwarm with GPT-4","budget":"3 agents","protocol":"same framework before and after AgentPrune"},"row_labels":{"L284":{"데이터셋":"GSM8K","방법":"GPTSwarm"},"L285":{"데이터셋":"GSM8K","방법":"+AgentPrune"}}}
+  ]
 }
 ]

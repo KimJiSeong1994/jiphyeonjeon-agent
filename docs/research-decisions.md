@@ -20,6 +20,27 @@
 
 이 예시는 [원논문 표 2](https://arxiv.org/html/2502.14802v2)의 F1 +9.5점으로 계산된다. 원문 위치는 source.url과 original_table, 해석 범위는 caveat와 conditions에서 확인한다. 다른 그룹, 검토하지 않은 셀, 파생된 차이 열로 바꾸면 기본 비교가 보류된다.
 
+## 반복 행과 불확실성 표기
+
+`search_review_knowledge`에서 `{"query":"*","outcome":"needs_source_review","table_kind":"uncertainty"}`를 사용하면 편차가 기록된 검토 대기 표를 볼 수 있다. outcome은 checked_subset, needs_source_review, no_addressable_table 중 하나다. table_kind는 grouped, uncertainty, footnote, interval, formatted, scalar를 지원한다. 각주나 범위는 원문 표기 그대로 읽으며 자동으로 단일 값으로 변환하지 않는다.
+
+`addressing="source_line"`인 표는 review_line 열의 L번호를 row로 지정한다. 예를 들어 A-MEM 상세 해설의 128번 줄 표에서 L130과 L134는 같은 모델의 서로 다른 방법이다. 빈 첫 열의 continuations는 직전 그룹의 위치를 확인할 때만 쓴다. 이 값을 빈칸에 복사해 실험 조건을 추정하지 않는다. 대조하지 않은 반복 행이나 계획값 경고가 있는 리뷰는 가정 모드에서도 계산을 보류한다.
+
+다음은 [Agent Memory Distillation 표 5](https://arxiv.org/html/2608.07169v1)의 다섯 번 반복한 AppWorld 실험이다.
+
+```json
+{
+  "statistic": "mean",
+  "direction": "higher",
+  "observations": [
+    {"review_slug":"agent-memory-distillation","line":271,"row":"Zero-shot","column":"AppWorld"},
+    {"review_slug":"agent-memory-distillation","line":271,"row":"AMD","column":"AppWorld"}
+  ]
+}
+```
+
+보고된 값은 14.48 ± 0.69와 49.60 ± 0.91이다. 평균 차이는 +35.12%p다. SD는 표준편차이며 신뢰구간과 다르다. 평균 비교에는 `statistic="mean"`을 명시한다. 표준편차라는 근거와 반복 수가 없으면 평균을 분리하지 않는다. 이 결과에는 유의성이나 최소 개선폭 통과 판정을 붙이지 않는다.
+
 ## 실제 표를 이용한 예시
 
 [집현전의 GraphRAG 해설](https://jiphyeonjeon.kr/blog/rag-vs-graphrag-systematic-evaluation?view=deep)은 [원논문 v3의 표 32와 33](https://arxiv.org/pdf/2502.11371v3#page=20)을 한 표에 묶었다. `search_review_knowledge`에 `{"query":"2502.11371v3"}`을 전달하고, 반환된 slug를 query에, 원하는 표의 line을 table_line에 넣는다. 현재 색인에서 아래 비교에 쓰는 줄은 280이다. 줄 번호는 해당 판본의 상세 해설 마크다운에만 적용된다.

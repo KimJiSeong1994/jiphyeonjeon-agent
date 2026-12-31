@@ -37,7 +37,44 @@ HINTS = {
 HEAD = re.compile(r"^\*\*(?:Paper|논문|원문|검토 기준|출처|Source):\*\*", re.I)
 MARKER = re.compile(r"(?i)(?:Table|표|Figure|그림)\s*(?:[A-Z]\.)?\d+(?:[.–-]\d+)?\b")
 SEP = re.compile(r"\s*\|(?:\s*:?-{3,}:?\s*\|){2,}\s*")
-VALUE = re.compile(r"[+-]?\d+(?:\.\d+)?(?:\s*(?:%p|%|ms|s|MB|GB|tokens?))?")
+VALUE = re.compile(r"[+-]?\d+(?:\.\d+)?(?:\s*(?:%p|%|ms|s|MB|GB|tokens?|달러))?")
+
+
+DECIMAL = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+SPREAD = re.compile(rf"([+−-]?{DECIMAL})\s*±\s*({DECIMAL})")
+FOOTNOTE = re.compile(rf"([+−-]?{DECIMAL}%?)([†‡*]+)")
+RANGE = re.compile(rf"\[\s*[−-]?{DECIMAL}\s*,\s*[−-]?{DECIMAL}\s*\]")
+NUMBER = re.compile(rf"[+−-]?{DECIMAL}(?:달러|µs|μs|ms|%p|%|MB|GB|초)?")
+PLANNING = re.compile(r"constructed planning values|실측 검증이 필요.*계획값", re.I)
+
+
+def _kind(raw: str) -> str | None:
+    if SPREAD.fullmatch(raw):
+        return "uncertainty"
+    if FOOTNOTE.fullmatch(raw):
+        return "footnote"
+    if RANGE.fullmatch(raw):
+        return "interval"
+    if VALUE.fullmatch(raw):
+        return "scalar"
+    if NUMBER.fullmatch(raw):
+        return "formatted"
+    return None
+
+
+def _line_keys(rows: list[list[str]], line: int) -> tuple[list[list[str]], dict[str, str]]:
+    """Preserve source cells, including blanks. A pointer is only a reading hint."""
+    keyed = []
+    previous = ""
+    hints = {}
+    for i, row in enumerate(rows, start=line + 2):
+        key = f"L{i}"
+        if row[0]:
+            previous = key
+        else:
+            hints[key] = previous
+        keyed.append([key, *row])
+    return keyed, hints
 
 
 def _cells(line: str) -> list[str]:
@@ -86,13 +123,18 @@ def tables(body: str, skips: Counter[str] | None = None) -> list[dict[str, Any]]
             or len(header) != len(_cells(line))
             or len(set(header)) != len(header)
             or any("\\|" in s or "<br" in s.lower() for s in [lines[i - 1], *raw])
-            or any(not r[0] or len(r) != len(header) for r in rows)
-            or len({r[0] for r in rows}) != len(rows)
+            or any(len(r) != len(header) for r in rows)
+            or not rows[0][0]
         ):
             skips["ambiguous_layout"] += 1
             continue
-        if not any(VALUE.fullmatch(value) for row in rows for value in row[1:]):
-            skips["no_simple_scalar"] += 1
+        grouped = not all(r[0] for r in rows) or len({r[0] for r in rows}) != len(rows)
+        if grouped and (len(header) < 3 or "review_line" in header or not all(r[1] for r in rows)):
+            skips["ambiguous_layout"] += 1
+            continue
+        kinds = Counter(kind for r in rows for v in r[1:] if (kind := _kind(v)))
+        if not kinds:
+            skips["no_supported_value"] += 1
             continue
         if (
             len(rows) > 100
@@ -115,7 +157,14 @@ def tables(body: str, skips: Counter[str] | None = None) -> list[dict[str, Any]]
             refs = MARKER.findall(lines[j])
             if refs:
                 anchors.append({"line": j + 1, "mentions": refs[:4]})
+        layout = {}
+        if grouped:
+            rows, hints = _line_keys(rows, i)
+            header = ["review_line", *header]
+            layout = {"addressing": "source_line", "continuations": hints}
         table = {
+            **layout,
+            "value_kinds": dict(kinds),
             "line": i,
             "end_line": end,
             "header": header,
@@ -218,6 +267,18 @@ def _evidence(text: str, body: str, view: str, skips: Counter[str]) -> dict[str,
     bases = {v.split("v")[0] for v in ids}
     versions = {v for v in ids if "v" in v}
     ref = next(iter(versions or bases)) if len(bases) == 1 and len(versions) <= 1 else None
+    # Repeated explicitly attributed figure captions in a single-paper review can
+    # supply the edition when the introductory bibliography is absent.
+    if not ids:
+        captions = [
+            m[1]
+            for line in lines
+            if line.startswith("*") and "출처" in line
+            for m in ARXIV.finditer(line)
+            if "v" in m[1]
+        ]
+        if len(captions) >= 2 and len(set(captions)) == 1:
+            ref = captions[0]
     dois = {d.rstrip(".") for d in DOI.findall(block)}
     hints = {}
     anchors = []
@@ -251,7 +312,9 @@ def _evidence(text: str, body: str, view: str, skips: Counter[str]) -> dict[str,
     anchors.sort(
         key=lambda r: (r["origin"] != "bibliography", not (ref and ref in r["url"]), r["line"])
     )
+    planning = next((i for i, line in enumerate(lines, 1) if PLANNING.search(line)), None)
     return {
+        **({"warning": {"kind": "planning_values", "line": planning}} if planning else {}),
         "terms": _terms(lines),
         "view": view,
         "sources": anchors[:8],
@@ -277,7 +340,12 @@ def attach_checks(posts: dict[str, Any], notes: list[dict[str, Any]]) -> list[st
             continue
         table = next((t for t in post["tables"] if t["line"] == note["line"]), None)
         tag = f"{slug}:{note['line']}"
-        if not table or not note["groups"] or not _source_matches(post, note["url"]):
+        if (
+            not table
+            or not note["groups"]
+            or post["evidence"].get("warning")
+            or not _source_matches(post, note["url"])
+        ):
             raise ValueError(f"Missing table or conflicting paper version for {tag}")
         lookup = {r[0]: dict(zip(table["header"][1:], r[1:], strict=True)) for r in table["rows"]}
         for group in note["groups"]:
@@ -287,12 +355,40 @@ def attach_checks(posts: dict[str, Any], notes: list[dict[str, Any]]) -> list[st
                 len(keys) != 1
                 or set(conditions) != CONTROL_KEYS
                 or not all(isinstance(v, str) and v.strip() for v in conditions.values())
-                or group["unit"] not in ("%", "score", "s", "tokens", "steps", "months", "MB")
+                or group["unit"]
+                not in ("%", "score", "s", "tokens", "steps", "months", "MB", "USD")
                 or group["direction"] not in ("higher", "lower")
                 or not all(group[k].strip() for k in ("metric", "original_table", "caveat"))
                 or len(group["values"]) < 2
             ):
                 raise ValueError(f"Invalid evidence group for {tag}")
+            statistic = group.get("statistic")
+            if statistic is not None and (
+                not isinstance(statistic, dict)
+                or statistic.get("center") != "mean"
+                or statistic.get("spread") != "sd"
+                or type(statistic.get("runs")) is not int
+                or statistic["runs"] < 2
+                or set(statistic) != {"center", "spread", "runs"}
+            ):
+                raise ValueError(f"Invalid statistic for {tag}")
+            if table.get("addressing") == "source_line":
+                if "column" not in group or set(group.get("row_labels", {})) != set(
+                    group["values"]
+                ):
+                    raise ValueError(f"Each source line needs a checked row label for {tag}")
+                for key, labels in group["row_labels"].items():
+                    if (
+                        key in table["continuations"]
+                        or not labels
+                        or not all(
+                            value
+                            and lookup.get(key, {}).get(field) == value
+                            and field != group["column"]
+                            for field, value in labels.items()
+                        )
+                    ):
+                        raise ValueError(f"Unresolved row label for {tag} {key}")
             for label, expected in group["values"].items():
                 row = group.get("row", label)
                 col = group.get("column", label)
@@ -300,13 +396,22 @@ def attach_checks(posts: dict[str, Any], notes: list[dict[str, Any]]) -> list[st
                 if (
                     coord in used
                     or lookup.get(row, {}).get(col) != expected
-                    or not VALUE.fullmatch(expected)
+                    or not (SPREAD if statistic else VALUE).fullmatch(expected)
                     or (expected.endswith("%") and group["unit"] != "%")
+                    or (expected.endswith("달러") != (group["unit"] == "USD"))
                     or ("(계산)" in col or col in ("차이", "Δ", "Change"))
                 ):
                     raise ValueError(f"Unmatched or duplicate evidence {coord}")
                 used.add(coord)
             check = {k: v for k, v in group.items() if k != "values"}
+            if statistic:
+                check["summaries"] = {}
+                for label, raw in group["values"].items():
+                    center, spread = SPREAD.fullmatch(raw).groups()
+                    check["summaries"][label] = {
+                        "mean": center.replace(",", "").replace("−", "-"),
+                        "dispersion": spread.replace(",", ""),
+                    }
             check.update(members=list(group["values"]), url=note["url"])
             table.setdefault("checks", []).append(check)
             table["grade"] = "source_checked_subset"
@@ -402,6 +507,10 @@ def coverage(data: dict[str, Any]) -> dict[str, Any]:
         "tables": len(ts),
         "rows": sum(len(t["rows"]) for t in ts),
         "skipped": dict(sum((Counter(p["evidence"]["skips"]) for p in entries), Counter())),
+        "source_line_tables": sum(t.get("addressing") == "source_line" for t in ts),
+        "tables_with_uncertainty": sum("uncertainty" in t["value_kinds"] for t in ts),
+        "tables_with_footnotes": sum("footnote" in t["value_kinds"] for t in ts),
+        "measurement_warnings": sum("warning" in p["evidence"] for p in entries),
         "checked_tables": sum("checks" in t for t in ts),
         "comparison_groups": len(groups),
         "checked_cells": sum(len(g["members"]) for g in groups),
@@ -450,6 +559,9 @@ if __name__ == "__main__":
                         for k in (
                             "line",
                             "end_line",
+                            "value_kinds",
+                            "addressing",
+                            "continuations",
                             "header",
                             "grade",
                             "checks",

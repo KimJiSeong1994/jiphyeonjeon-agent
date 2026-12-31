@@ -93,10 +93,14 @@ def _observed_cell(item: Observation, evidence: list[dict[str, Any]]) -> dict[st
     return cell
 
 
-def _observation(item: Observation, evidence: list[dict[str, Any]]) -> dict[str, Any]:
+def _observation(
+    item: Observation, evidence: list[dict[str, Any]], statistic: str | None = None
+) -> dict[str, Any]:
     source = _observed_cell(item, evidence)
     metric = source.get("metric", source.get("column", ""))
     value, unit = measurement(source.get("value", ""), metric)
+    if statistic == "mean" and source.get("statistic", {}).get("center") == "mean":
+        value = source["mean"]
     unit = unit or source.get("unit")
     if item.unit and not unknown(item.unit) and item.unit != (unit or "score"):
         raise ValueError("단위는 원문 셀·열 또는 검토된 판본에서 확인된 것만 쓸 수 있습니다.")
@@ -118,6 +122,7 @@ def _observation(item: Observation, evidence: list[dict[str, Any]]) -> dict[str,
                 assumed.append(key)
     result: dict[str, Any] = {
         "source": source,
+        "selected_statistic": statistic,
         "declared_conditions": declared,
         "conditions": controls,
         "assumed": assumed,
@@ -153,7 +158,22 @@ def _compare(a: dict[str, Any], b: dict[str, Any], mode: str) -> dict[str, Any]:
             missing.append(key)
         elif values[0] != values[1] and key not in mismatched:
             mismatched.append(key)
-    if "value" not in a or "value" not in b:
+    for record in (a, b):
+        source = record["source"]
+        if source.get("warning") and "measurement_status" not in missing:
+            missing.append("measurement_status")
+        if (
+            source.get("addressing") == "source_line"
+            and source["grade"] != "source_checked"
+            and "row_review" not in missing
+        ):
+            missing.append("row_review")
+        if (
+            source.get("statistic", {}).get("center") != record["selected_statistic"]
+            and "statistic" not in missing
+        ):
+            missing.append("statistic")
+    if ("value" not in a or "value" not in b) and "statistic" not in missing:
         missing.append("evidence")
     if any(r["source"].get("conflicts") for r in (a, b)):
         missing.append("conflict_review")
@@ -195,6 +215,9 @@ def _compare(a: dict[str, Any], b: dict[str, Any], mode: str) -> dict[str, Any]:
         "status": "scenario" if mode == "scenario" else "conditional",
         "difference": float(Decimal(b["value"]) - Decimal(a["value"])),
         "difference_unit": "%p" if a["unit"] == "%" else a["unit"],
+        **(
+            {"statistic": "mean", "significance": "not_assessed"} if a["selected_statistic"] else {}
+        ),
     }
 
 
@@ -214,26 +237,40 @@ def register(
         limit: Annotated[int, Field(ge=1, le=10)] = 4,
         table_line: Annotated[int, Field(ge=1)] | None = None,
         evidence_only: bool = False,
+        outcome: Literal["checked_subset", "needs_source_review", "no_addressable_table"]
+        | None = None,
+        table_kind: Literal["grouped", "uncertainty", "footnote", "interval", "formatted", "scalar"]
+        | None = None,
         offset: Annotated[int, Field(ge=0)] = 0,
     ) -> dict[str, Any]:
         """Search the offline editorial index by topic, arXiv ID or slug. For table rows,
         pass the exact slug as query and a returned line as table_line. Use evidence_only
         for tables with source-checked comparison groups. Only listed member cells are
         checked. Use * and next_offset to page through the catalog. Search by DOI,
-        dataset or metric. Extracted terms are editorial hints only. Shared tags and
+        dataset or metric. For review triage use outcome or table_kind. In grouped
+        tables use the returned line keys, never fill blank labels from a previous row.
+        Extracted terms are editorial hints only. Shared tags and
         links do not imply scientific agreement. Cite the review and check the original.
         """
         if table_line is not None:
-            if offset:
-                raise ValueError("단일 표 조회에는 offset을 사용할 수 없습니다.")
+            if offset or outcome or table_kind:
+                raise ValueError("단일 표 조회에는 목록용 필터나 offset을 사용할 수 없습니다.")
             return review_table(query, table_line, evidence_only=evidence_only)
-        return search_knowledge(query, limit, evidence_only=evidence_only, offset=offset)
+        return search_knowledge(
+            query,
+            limit,
+            evidence_only=evidence_only,
+            offset=offset,
+            outcome=outcome,
+            table_kind=table_kind,
+        )
 
     @mcp.tool(annotations=ToolAnnotations(title="Compare paper results", readOnlyHint=True))
     async def compare_papers(
         observations: Annotated[list[Observation], Field(min_length=2, max_length=8)],
         mode: Literal["evidence", "scenario"] = "evidence",
         direction: Literal["higher", "lower"] | None = None,
+        statistic: Literal["mean"] | None = None,
         target: Annotated[str, Field(min_length=1, max_length=500)] | None = None,
         minimum_gain: Annotated[
             float,
@@ -250,6 +287,8 @@ def register(
         sources. For editorial checks select two members of one group, holding its
         row or column fixed. State original_table, source URL and caveat. Never label a
         review as replication. Leave unknown controls null.
+        For checked mean ± SD observations, set statistic="mean" only to compare
+        reported means. State SD and run count, without a significance or pass claim.
         Use scenario only for an explicitly requested what-if, never to bypass a mismatch.
         Editorial data are transcribed, never independent replication.
         """
@@ -261,7 +300,10 @@ def register(
             async with await client_factory() as client:
                 for sid in sorted(sessions):
                     cache[sid] = await review_evidence(client, sid)
-        rows = [_observation(item, cache.get(item.session_id or "", [])) for item in observations]
+        rows = [
+            _observation(item, cache.get(item.session_id or "", []), statistic)
+            for item in observations
+        ]
         comparisons = [
             {"index": i, **_compare(rows[0], row, mode)} for i, row in enumerate(rows[1:], 1)
         ]
@@ -274,8 +316,12 @@ def register(
             if result["status"] == "conditional" and direction:
                 gain = result["difference"] * (1 if direction == "higher" else -1)
                 result["improvement"] = gain
-                if minimum_gain is not None:
+                if minimum_gain is not None and statistic is None:
                     result["meets_declared_threshold"] = gain >= minimum_gain
+        methods = [
+            r["source"].get("method_label") or r["source"].get("method") or r["source"].get("row")
+            for r in rows
+        ]
         controls = rows[0]["conditions"]
         issues = sorted(
             {key for r in comparisons for k in ("missing", "mismatched") for key in r.get(k, [])}
@@ -294,10 +340,8 @@ def register(
                 "target": target,
                 "controls": controls,
                 "resolve_before_trial": issues,
-                "baseline": rows[0]["source"].get("method") or rows[0]["source"].get("row"),
-                "candidates": [
-                    r["source"].get("method") or r["source"].get("row") for r in rows[1:]
-                ],
+                "baseline": methods[0],
+                "candidates": methods[1:],
                 "metric": rows[0]["metric"],
                 "unit": rows[0]["unit"],
                 "direction": direction,
