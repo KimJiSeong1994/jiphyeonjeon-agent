@@ -100,7 +100,14 @@ async def _exercise_catalog(client):
                                 "column": column,
                             }
                         )
-                        values.append(Decimal(matrix[row][column].removesuffix("%")))
+                        raw = matrix[row][column].removesuffix("%").removesuffix("달러")
+                        if check.get("statistic"):
+                            assert "±" in raw
+                            raw, spread = raw.split("±")
+                            assert Decimal(spread) == Decimal(
+                                check["summaries"][member]["dispersion"]
+                            )
+                        values.append(Decimal(raw))
                     for i, first in enumerate(coords[:-1]):
                         for j in range(i + 1, len(coords), 7):
                             result = await _call(
@@ -108,8 +115,12 @@ async def _exercise_catalog(client):
                                 "compare_papers",
                                 observations=[first, *coords[j : j + 7]],
                                 direction=check["direction"],
+                                statistic=check.get("statistic", {}).get("center"),
                             )
-                            assert result["experiment"]["baseline"] == check["members"][i]
+                            label = check["members"][i]
+                            if "row_labels" in check:
+                                label = " · ".join(check["row_labels"][label].values())
+                            assert result["experiment"]["baseline"] == label
                             assert len(result["comparisons"]) == len(values[j : j + 7])
                             for b, score in zip(
                                 result["comparisons"], values[j : j + 7], strict=True

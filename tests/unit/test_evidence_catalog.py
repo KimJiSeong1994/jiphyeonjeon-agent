@@ -135,7 +135,7 @@ def test_every_audited_pair_resolves_only_within_its_group():
                     row = group.get("row", member)
                     column = group.get("column", member)
                     item = Observation(review_slug=slug, line=t["line"], row=row, column=column)
-                    record = _observation(item, [])
+                    record = _observation(item, [], group.get("statistic", {}).get("center"))
                     assert record["source"]["grade"] == "source_checked"
                     assert record["conditions"] == group["conditions"] and not record["assumed"]
                     assert record["source"]["method"] == member
@@ -195,10 +195,18 @@ async def test_checked_catalog_pagination_and_pinned_observation():
     mcp = _build()
     args = {"query": "*", "evidence_only": True, "limit": 10}
     first = (await mcp.call_tool("search_review_knowledge", args))[1]
-    second = (
-        await mcp.call_tool("search_review_knowledge", {**args, "offset": first["next_offset"]})
-    )[1]
-    pages = first["results"] + second["results"]
+    pages = list(first["results"])
+    current = first
+    while current["next_offset"] is not None:
+        assert current["next_offset"] == len(pages)
+        current = (
+            await mcp.call_tool(
+                "search_review_knowledge", {**args, "offset": current["next_offset"]}
+            )
+        )[1]
+        assert current["results"]
+        pages.extend(current["results"])
+    assert len(pages) == first["matches"]
     assert len({r["slug"] for r in pages}) == first["checked_reviews"] == first["matches"]
     checked = next(r for r in pages if r["slug"] == "g-retriever")
     table = (

@@ -407,6 +407,10 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 
 ## Roadmap
 
+### v0.1.9
+- 반복 행과 불확실성 표의 원문 위치를 복원하고 대조가 끝난 21편의 755개 셀을 지원한다.
+- 검토가 필요한 자료는 `outcome`, 표기 형식은 `table_kind`로 찾을 수 있다.
+
 ### v0.1.8
 - 원문 대조, 실험 조건별 비교, 공개 리뷰 색인과 연구 판단 기록
 

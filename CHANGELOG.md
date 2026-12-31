@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.9 — 2026-12-31
+
+- Index 791 tables from 261 public reviews. Use outcome and table_kind to find remaining
+  reviews, repeated row labels, intervals, footnotes and uncertainty expressions.
+- Validate 755 transcribed cells across 43 tables from 21 papers. Preserve line keys for
+  repeated labels and explicitly checked group coordinates, including cost measurements.
+- Compare reported means only when selected explicitly and supported by the source.
+  Preserve the standard deviation and run count. Defer significance and threshold decisions.
+- Block comparisons for flagged planning values and unchecked grouped rows in either mode.
+
 ## v0.1.8 — 2026-12-31
 
 - Read paginated review evidence with source locations, verification methods and conflicting claims.

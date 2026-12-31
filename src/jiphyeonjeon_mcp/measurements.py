@@ -7,10 +7,10 @@ from decimal import Decimal
 from typing import Any
 
 CONTROLS = ("dataset", "split", "model", "budget", "protocol")
-_UNIT = r"%p|%|ms/query|ms|s|GB|MB|tokens?"
+_UNIT = r"%p|%|ms/query|ms|s|GB|MB|tokens?|USD|달러"
 _SCALAR = re.compile(rf"([+-]?\d{{1,15}}(?:\.\d{{1,12}})?)\s*({_UNIT})?")
 _HEADER = re.compile(rf"[\[(]\s*({_UNIT}|초|밀리초|토큰|\$)\s*[\])]")
-_UNITS = {"초": "s", "밀리초": "ms", "토큰": "tokens", "token": "tokens"}
+_UNITS = {"달러": "USD", "$": "USD", "초": "s", "밀리초": "ms", "토큰": "tokens", "token": "tokens"}
 _UNKNOWN = frozenset(
     {
         "",
