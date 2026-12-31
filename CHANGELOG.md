@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.10 — 2026-12-31
+
+- Find line-addressed editorial excerpts for all 261 reviews, including 55 without
+  usable numeric tables. Filter the 174 pending reviews by their next source check.
+- Check 971 cells from 57 tables in 32 papers, covering 1,079 measurements.
+  Require a named component for paired values. Preserve source exclusions in both
+  comparison modes, including conflicting reports and incompatible protocols.
+- Require MCP 1.30 or newer within 1.x. Refresh the uv lock and constrain its existing
+  AnyIO, certifi, cryptography and PyJWT dependencies.
+
 ## v0.1.9 — 2026-12-31
 
 - Index 791 tables from 261 public reviews. Use outcome and table_kind to find remaining

@@ -8,7 +8,7 @@ import json
 import pytest
 
 from jiphyeonjeon_mcp.knowledge import _index
-from scripts.build_review_index import attach_checks, tables
+from scripts.build_review_index import attach_checks, coverage, tables
 from tests.unit.test_tools_contract import _build
 
 
@@ -125,7 +125,7 @@ def test_every_audited_pair_resolves_only_within_its_group():
 
     from jiphyeonjeon_mcp.tools.decisions import Observation, _compare, _observation
 
-    pairs = 0
+    pairs = measurements = cells = 0
     for slug, post in _index()["posts"].items():
         for t in post["tables"]:
             checked = {}
@@ -134,14 +134,27 @@ def test_every_audited_pair_resolves_only_within_its_group():
                 for member in group["members"]:
                     row = group.get("row", member)
                     column = group.get("column", member)
-                    item = Observation(review_slug=slug, line=t["line"], row=row, column=column)
+                    component = group.get("component")
+                    item = Observation(
+                        review_slug=slug,
+                        line=t["line"],
+                        row=row,
+                        column=column,
+                        component=component,
+                    )
                     record = _observation(item, [], group.get("statistic", {}).get("center"))
                     assert record["source"]["grade"] == "source_checked"
                     assert record["conditions"] == group["conditions"] and not record["assumed"]
                     assert record["source"]["method"] == member
                     assert record["source"]["url"] == group["url"]
-                    assert (row, column) not in checked
-                    checked[row, column] = record
+                    if component:
+                        index = group["component_order"].index(component)
+                        assert index == group["component_index"]
+                        assert (
+                            record["value"] == record["source"]["value"].split("/")[index].strip()
+                        )
+                    assert (row, column, component) not in checked
+                    checked[row, column, component] = record
                     resolved.append(record)
                 for a, b in combinations(resolved, 2):
                     result = _compare(a, b, "evidence")
@@ -149,6 +162,8 @@ def test_every_audited_pair_resolves_only_within_its_group():
                     assert result["difference"] == float(Decimal(b["value"]) - Decimal(a["value"]))
                     pairs += 1
             if checked:
+                measurements += len(checked)
+                cells += len({(r, c) for r, c, _ in checked})
                 first = next(iter(checked.values()))
                 for row in t["rows"]:
                     for column in t["header"][1:]:
@@ -158,12 +173,15 @@ def test_every_audited_pair_resolves_only_within_its_group():
                             ),
                             [],
                         )
-                        if (row[0], column) not in checked:
+                        if (row[0], column, None) not in checked:
                             assert other["source"]["grade"] == "editorial_only"
                             assert "conditions" not in other["source"]
                         if other["source"].get("group") != first["source"]["group"]:
                             assert "difference" not in _compare(first, other, "evidence")
-    assert pairs >= 1000
+    report = coverage(_index())
+    assert pairs == report["distinct_pairs"] >= 1732
+    assert measurements == report["checked_measurements"] >= 1079
+    assert cells == report["checked_cells"] >= 971
 
 
 async def test_version_specific_discovery_and_filtered_table_lookup():

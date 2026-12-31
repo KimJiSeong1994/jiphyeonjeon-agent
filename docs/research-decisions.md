@@ -20,9 +20,35 @@
 
 이 예시는 [원논문 표 2](https://arxiv.org/html/2502.14802v2)의 F1 +9.5점으로 계산된다. 원문 위치는 source.url과 original_table, 해석 범위는 caveat와 conditions에서 확인한다. 다른 그룹, 검토하지 않은 셀, 파생된 차이 열로 바꾸면 기본 비교가 보류된다.
 
+## 표가 없을 때 연구의 한계 찾기
+
+`search_review_knowledge`에 `{"query":"lightgcn","passage_kind":"limitations"}`를 전달한다. 결과에서 `review_url`을 열고 `passages`의 `section`과 `line`을 참고한다. 줄 번호는 `blob`이 가리키는 해당 판본의 마크다운 기준이다. `line_links`는 같은 줄에서 발견한 링크로, 다른 논문을 가리킬 수 있다.
+
+`passage_kind`는 `question`, `method`, `evaluation`, `limitations`, `overview`, `all`을 지원한다. 분류와 발췌는 자동으로 수행하며 종류별로 최대 한 곳을 고른다. `overview`는 분류할 수 없을 때 쓰는 기본 항목이다. `editorial_excerpt`는 리뷰를 찾아 읽기 위한 단서다. 수치 계산에 쓰거나 저자의 검증된 주장으로 인용하지 않는다. `evidence_only`, `table_line`, `table_kind`와 해설 필터는 별도 요청으로 사용한다.
+
+숫자 표를 찾지 못한 리뷰는 `{"query":"*","outcome":"no_addressable_table"}`로 조회하면 발췌문도 함께 나온다. 검토 대기 중인 리뷰는 `{"query":"*","review_step":"check_cited_page"}`처럼 [다음 확인 작업](./review-evidence-coverage.md)으로 좁힐 수 있다. 이 필터는 리뷰 단위이므로 같은 리뷰 안에 인용 페이지가 없는 표도 나올 수 있다.
+
+## 한 칸에 지표가 두 개일 때
+
+`{"query":"gfm-rag","table_line":58}`에서 `checks`의 한 그룹을 고른다. [GFM-RAG 표 1](https://arxiv.org/pdf/2502.01113v3#page=8)의 HotpotQA 열은 검색 상위 2개와 5개에서의 재현율을 순서대로 기록한다. 아래 요청은 상위 2개를 비교한다.
+
+```json
+{
+  "direction": "higher",
+  "observations": [
+    {"review_slug":"gfm-rag","line":58,"row":"ColBERTv2","column":"HotpotQA","component":"R@2"},
+    {"review_slug":"gfm-rag","line":58,"row":"GFM-RAG (한 번 검색)","column":"HotpotQA","component":"R@2"}
+  ]
+}
+```
+
+`R@2`의 차이는 +13.6%p다. 두 관측값의 `component`를 모두 `R@5`로 바꾸면 +7.8%p다. 선택을 생략하거나 서로 다른 지표를 넣으면 계산을 보류한다. 원래 표기는 `source.value`, 선택한 값은 `source.selected_value`에 남는다. `table_kind="paired"`는 표기 형식으로 검색하므로 대조 전인 비율이나 분수도 포함할 수 있다.
+
+[SkillNet 표 1](https://arxiv.org/pdf/2603.04448v3#page=9)의 DeepSeek V3.2, ALFWorld Seen에서는 32번 줄 표의 L34와 L36을 비교한다. `mean reward`는 14.17점 높고 `mean steps`는 4.97단계 적다. 단계 수의 개선을 계산하려면 `direction="lower"`를 사용한다. 비용 자체를 측정한 값으로 간주하지 않는다.
+
 ## 반복 행과 불확실성 표기
 
-`search_review_knowledge`에서 `{"query":"*","outcome":"needs_source_review","table_kind":"uncertainty"}`를 사용하면 편차가 기록된 검토 대기 표를 볼 수 있다. outcome은 checked_subset, needs_source_review, no_addressable_table 중 하나다. table_kind는 grouped, uncertainty, footnote, interval, formatted, scalar를 지원한다. 각주나 범위는 원문 표기 그대로 읽으며 자동으로 단일 값으로 변환하지 않는다.
+`search_review_knowledge`에서 `{"query":"*","outcome":"needs_source_review","table_kind":"uncertainty"}`를 사용하면 편차가 기록된 검토 대기 표를 볼 수 있다. outcome은 checked_subset, needs_source_review, no_addressable_table 중 하나다. table_kind는 paired, grouped, uncertainty, footnote, interval, formatted, scalar를 지원한다. 각주나 범위는 원문 표기 그대로 읽으며 자동으로 단일 값으로 변환하지 않는다.
 
 `addressing="source_line"`인 표는 review_line 열의 L번호를 row로 지정한다. 예를 들어 A-MEM 상세 해설의 128번 줄 표에서 L130과 L134는 같은 모델의 서로 다른 방법이다. 빈 첫 열의 continuations는 직전 그룹의 위치를 확인할 때만 쓴다. 이 값을 빈칸에 복사해 실험 조건을 추정하지 않는다. 대조하지 않은 반복 행이나 계획값 경고가 있는 리뷰는 가정 모드에서도 계산을 보류한다.
 
