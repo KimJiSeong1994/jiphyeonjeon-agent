@@ -33,7 +33,14 @@ OPERATIONS: tuple[SourceOperation, ...] = (
     SourceOperation("routers/reviews.py", "router", "post", "/deep-review", "DeepReviewRequest"),
     SourceOperation("routers/reviews.py", "router", "get", "/deep-review/status/{session_id}"),
     SourceOperation("routers/reviews.py", "router", "get", "/deep-review/report/{session_id}"),
-    SourceOperation("routers/reviews.py", "router", "get", "/deep-review/verification/{session_id}"),
+    SourceOperation(
+        "routers/reviews.py", "router", "get", "/deep-review/verification/{session_id}"
+    ),
+    SourceOperation("routers/research_projects.py", "router", "get", ""),
+    SourceOperation("routers/research_projects.py", "router", "post", "", "ProjectBody"),
+    SourceOperation(
+        "routers/research_projects.py", "router", "put", "/{project_id}", "ProjectBody"
+    ),
     SourceOperation("routers/bookmarks.py", "router", "get", "/bookmarks"),
     SourceOperation(
         "routers/bookmarks.py",
@@ -167,6 +174,17 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
                 tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
                 trees[operation.file] = tree
             prefix = _router_prefix(tree, operation.router_name)
+            if operation.file == "routers/research_projects.py":
+                parent = ast.parse((root / "routers/me.py").read_text(encoding="utf-8"))
+                if not any(
+                    isinstance(node, ast.Call)
+                    and _call_name(node.func) == "include_router"
+                    and node.args
+                    and _call_name(node.args[0]) == "project_router"
+                    for node in ast.walk(parent)
+                ):
+                    raise ValueError("research_projects router not mounted")
+                prefix = _router_prefix(parent, "router") + prefix
         except (OSError, SyntaxError, ValueError) as exc:
             errors.append(f"{operation.file}: {exc}")
             continue

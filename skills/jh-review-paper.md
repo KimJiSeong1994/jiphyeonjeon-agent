@@ -61,3 +61,9 @@ description: 집현전으로 논문을 딥리뷰하고 핵심 지표와 기준 �
 리뷰 성공 후 사용자에게 "이 논문 북마크 해둘까요?" 묻는다. 동의하면 검색 단계에서
 보존한 논문 객체가 있을 때 `add_bookmark({paper_id, paper: 선택한_논문_객체, topic})` 로 호출한다.
 직접 URL 리뷰라 논문 객체가 없다면 보고서의 제목·저자·연도·arXiv ID를 명시적 메타데이터로 전달한다.
+
+## 원문 검증 및 기술 판단
+
+- `answer_brief.counts`가 요약의 표시 건수보다 크거나 표 위치와 반박 사유가 필요하면 `get_review_evidence({session_id})`를 사용한다. 다음 페이지에는 반환된 `next_offset`을 `offset`으로 전달한다.
+- `verbatim`은 문장 일치, `table_cell`은 해당 표의 한 칸을 대조한 결과다. 초록, 이전 수치 매칭, 유사도, 모델 단독 판단, 미확인 주장을 검증된 성과로 소개하지 않는다. applies_only_to에 설정된 조건을 수치와 함께 명시한다. `proposed_links`는 독립 재현이 확인된 관계가 아니다.
+- 적용 여부를 묻는 경우 `/jh:research-decision`의 비교 기준을 따른다. 비교할 수 없는 수치의 차이나 순위를 만들지 않는다.

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.8 — 2026-12-31
+
+- Read paginated review evidence with source locations, verification methods and conflicting claims.
+- Compare measurements from review sessions and a bundled index of 261 public reviews. Evidence mode
+  checks conditions and units. Scenario mode reports explicitly hypothetical comparisons.
+- Added the research decision skill and project tools for reading and recording decisions.
+  Projects require the server's research_projects capability. The existing read-only fallback is unchanged.
+- The bundled catalog includes 561 source-checked cells across 28 tables. This checks the published
+  numbers against the paper and does not establish independent replication.
+- Distributed through GitHub Releases and source installs.
+
 ## v0.1.7 — 2026-12-28
 
 Search arguments that carry the caller's intent, and key indicators for answers.
