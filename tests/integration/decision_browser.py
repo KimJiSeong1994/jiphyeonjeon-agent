@@ -44,7 +44,7 @@ def check() -> None:
             page.goto(origin + "/mypage?library=reviews")
             page.get_by_role("button", name="프로젝트", exact=True).click()
             page.get_by_text("Private pilot", exact=True).click()
-            page.get_by_text("발견과 미해결 질문", exact=True).click()
+            page.locator(".project-overview details > summary").click()
             notes = page.locator(".project-overview").inner_text()
             assert "Compare again" in notes and notes.count("trial-") == 1
             print("PASS: Chromium review evidence, contradiction and persisted project decision")
