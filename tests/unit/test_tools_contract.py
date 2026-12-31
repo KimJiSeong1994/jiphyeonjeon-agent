@@ -25,7 +25,7 @@ from jiphyeonjeon_mcp.config import Settings
 from jiphyeonjeon_mcp.tools import register_all, review
 
 
-def _build() -> FastMCP:
+def _build(*, projects: bool = False) -> FastMCP:
     caps = ServerCapabilities(
         version="1.1.0",
         capabilities=frozenset(
@@ -38,6 +38,7 @@ def _build() -> FastMCP:
                 "explore",
                 "autofigure",
                 "blog",
+                *({"research_projects"} if projects else set()),
             }
         ),
     )
@@ -373,13 +374,17 @@ async def test_review_brief_separates_reported_metrics_comparisons_and_cautions(
         "report_section": "Results",
         "text": "Test accuracy was 84%.",
         "verification_status": "verified",
-        "evidence": "Table 1: 84%",
-        "evidence_source": {"paper_id": "p1", "section": "Table 1"},
+        "evidence": "Test accuracy was 84%.",
+        "verification_method": "verbatim",
+        "evidence_source": {"paper_id": "p1", "section": "Table 1", "scope": "full_text"},
     }
     comparison = {
         "id": "c2",
         "source_paper_id": "p1",
         "text": "Baseline accuracy was 81% on the same test set.",
+        "evidence": "Baseline accuracy was 81% on the same test set.",
+        "verification_method": "verbatim",
+        "evidence_source": {"paper_id": "p1", "scope": "full_text"},
         "verification_status": "verified",
     }
     claims = [
@@ -451,7 +456,16 @@ async def test_slow_evidence_lookup_does_not_block_the_report(
 @respx.mock
 async def test_review_brief_bounds_each_group_and_prioritizes_contradictions() -> None:
     claims = [
-        {"claim_type": kind, "verification_status": status, "text": f"{kind} {i}"}
+        {
+            "claim_type": kind,
+            "verification_status": status,
+            "text": f"{kind} {i}",
+            "id": f"{kind}-{status}-{i}",
+            "verification_method": "verbatim",
+            "source_paper_id": "p1",
+            "evidence": f"{kind} {i}",
+            "evidence_source": {"paper_id": "p1", "scope": "full_text"},
+        }
         for kind in ("statistical", "comparative")
         for status in ("verified", "unverified")
         for i in range(5)

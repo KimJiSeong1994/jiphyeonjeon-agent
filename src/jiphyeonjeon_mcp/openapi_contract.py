@@ -34,6 +34,17 @@ REQUIRED_OPERATIONS: tuple[OperationRequirement, ...] = (
     OperationRequirement("get", "/api/deep-review/status/{session_id}"),
     OperationRequirement("get", "/api/deep-review/report/{session_id}"),
     OperationRequirement("get", "/api/deep-review/verification/{session_id}"),
+    OperationRequirement("get", "/api/me/research-projects"),
+    OperationRequirement(
+        "post",
+        "/api/me/research-projects",
+        request_fields=frozenset({"name", "goal", "findings", "conflicts", "questions", "entries"}),
+    ),
+    OperationRequirement(
+        "put",
+        "/api/me/research-projects/{project_id}",
+        request_fields=frozenset({"name", "goal", "findings", "conflicts", "questions", "entries"}),
+    ),
     OperationRequirement("get", "/api/bookmarks"),
     OperationRequirement(
         "post",

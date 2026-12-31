@@ -61,5 +61,5 @@ jiphyeonjeon-agent 원샷 설치. 사용자가 "집현전 agent 설치해줘" �
 
 설치 완료 후 Claude 가 사용자에게 보고할 내용:
 - 등록된 MCP 서버 이름: `jiphyeonjeon`
-- 설치된 스킬 개수 (보통 5-6 개 — review-paper, build-curriculum, daily-digest, draft-blog, explore, setup)
+- 설치된 스킬 개수와 `jh-research-decision` 포함 여부
 - 테스트 예시 프롬프트 2-3개

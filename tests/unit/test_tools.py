@@ -41,6 +41,7 @@ def _build_mcp_with_all_tools() -> tuple[FastMCP, list[str]]:
                 "explore",
                 "autofigure",
                 "blog",
+                "research_projects",
             }
         ),
     )
@@ -54,15 +55,20 @@ def _build_mcp_with_all_tools() -> tuple[FastMCP, list[str]]:
     return mcp, registered
 
 
-def test_all_fourteen_tools_registered() -> None:
+def test_all_nineteen_tools_registered() -> None:
     _mcp, registered = _build_mcp_with_all_tools()
-    assert len(registered) == 14
+    assert len(registered) == 19
     expected = {
         "search_papers",
         "get_paper",
         "start_review",
         "get_review_status",
         "get_review_report",
+        "get_review_evidence",
+        "compare_papers",
+        "search_review_knowledge",
+        "get_research_project",
+        "record_research_decision",
         "list_bookmarks",
         "add_bookmark",
         "remove_bookmark",

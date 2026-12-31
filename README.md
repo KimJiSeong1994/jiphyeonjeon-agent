@@ -24,7 +24,7 @@
 
 - **Claude 대화 한 번으로 집현전 6개 소스 검색 (arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean) 부터 딥리뷰·북마크·커리큘럼까지** — 자연어로 "GraphRAG 논문 5개 찾아서 리뷰해줘" 하면 자동 실행
 - **내 집현전 계정 권한 그대로** — 북마크·리뷰 기록은 내 것만 보이고 수정됨
-- **12개 도구 + 8개 스킬** — Claude가 자연어 요청을 자동으로 매핑하는 에이전트 인터페이스
+- **최대 19개 도구 + 9개 스킬** — Claude가 자연어 요청을 자동으로 매핑하는 에이전트 인터페이스
 - **집현전 버전에 맞춰 노출 도구 집합 자동 조정** — capability negotiation으로 호환성 보장
 - **로컬 머신 stdio — 외부 서버·OAuth 셋업 없이 즉시 동작**
 
@@ -95,7 +95,7 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 
 ## Features
 
-### Tools (14)
+### Tools (19)
 
 | Tool | What it does | 집현전 엔드포인트 |
 |------|------------|-------------------|
@@ -104,6 +104,11 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 | `start_review` | 논문 딥리뷰 시작 (비동기 → session_id) | `POST /api/deep-review` |
 | `get_review_status` | 리뷰 진행 상태 폴링 | `GET /api/deep-review/status/{id}` |
 | `get_review_report` | 완료된 리뷰 보고서 조회 | `GET /api/deep-review/report/{id}` |
+| `get_review_evidence` | 세션의 주장·반박·표 위치와 검증 방법을 페이지별로 조회 | `GET /api/deep-review/verification/{id}` |
+| `search_review_knowledge` | 발행 리뷰와 연결된 자료·표 검색 | 패키지 내 공개 색인 |
+| `compare_papers` | 출처에서 수치를 읽고 조건별 차이와 실험 기준 산출 | 공개 색인 또는 세션 근거 조회 |
+| `get_research_project` | 내 프로젝트 목록 또는 지정 프로젝트 기록 | `GET /api/me/research-projects` |
+| `record_research_decision` | 새 프로젝트 생성 또는 판단·실험 결과 추가 | `POST /api/me/research-projects`, `PUT /api/me/research-projects/{id}` |
 | `list_bookmarks` | 내 북마크 목록 | `GET /api/bookmarks` |
 | `add_bookmark` | 논문을 북마크 (metadata 직접 지정 가능) | `POST /api/bookmarks/from-paper` |
 | `remove_bookmark` | 북마크 삭제 | `DELETE /api/bookmarks/{id}` |
@@ -114,7 +119,7 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 | `create_blog_draft` | 블로그 초안 작성 (admin 권한) | `POST /api/blog/posts` |
 | `update_blog_draft` | 기존 블로그 초안 부분 수정 (항상 비공개 유지) | `PUT /api/blog/posts/{id}` |
 
-### Skills (8)
+### Skills (9)
 
 스킬은 여러 도구를 조합해 복잡한 워크플로우를 자동 실행합니다. `make install-skills`로 설치하면 트리거 키워드가 자동 인식됩니다.
 
@@ -122,6 +127,7 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 |------|-------|------|
 | `/jh:setup` | "집현전 agent 설치", "jiphyeonjeon setup" | 집현전 로그인 → JWT 발급 → Claude MCP 등록 → 스킬 복사 |
 | `/jh:review-paper` | "딥리뷰", "deep review", "review this paper" | search → start_review → 폴링 → 리뷰 표시 |
+| `/jh:research-decision` | "적용할 방법을 비교하고 실험을 설계해줘" | 근거 조회 → 비교 조건 확인 → 실험 설계 → 요청 시 기록 |
 | `/jh:find-papers` | "논문 찾아줘", "find papers", "이런 조건의 논문" | 조건 정리 → 검색 → 조건별 확인 → 부족하면 재검색(최대 3회) |
 | `/jh:build-curriculum` | "커리큘럼", "study plan", "학습 경로" | 주제·난이도 입력 → 커리큘럼 생성 |
 | `/jh:daily-digest` | "오늘 논문", "digest", "브리핑", "daily update" | 북마크 기반 일일 브리핑 생성 |
@@ -134,6 +140,12 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 ```bash
 make install-skills   # ~/.claude/skills/ 로 복사
 ```
+
+### 연구 판단 예시
+
+> GraphRAG와 토큰량을 맞춘 RAG를 8B 모델에서 비교해 줘. 전체 정확도와 시간 관계 질문을 나눠 보고, 우리 프로젝트에서 재검증할 항목을 알려 줘.
+
+`/jh:research-decision`으로 [비교 예시와 검증 범위](./docs/research-decisions.md)를 따라갈 수 있습니다. 정밀 리뷰 도구는 `deep_review`, 프로젝트 읽기·기록은 `research_projects`를 알린 서버에서만 등록합니다. 공개 색인에는 리뷰 261편이 들어 있습니다. [원문과 대조한 범위와 예시](./docs/review-evidence-coverage.md)에서 기본 비교를 지원하는 표와 조건을 확인할 수 있습니다.
 
 ### 검색·리뷰 답변 예시
 
@@ -395,7 +407,10 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 
 ## Roadmap
 
-### v0.1.7 (현재)
+### v0.1.8
+- 원문 대조, 실험 조건별 비교, 공개 리뷰 색인과 연구 판단 기록
+
+### v0.1.7
 - 14 tools + 8 skills
 - JWT 패스스루 인증
 - stdio transport

@@ -27,15 +27,28 @@ def register_all(
         blog,
         bookmarks,
         curriculum,
+        decisions,
         explore,
         figure,
         papers,
+        projects,
         review,
         search,
     )
 
     registered: list[str] = []
-    for module in (search, papers, review, bookmarks, curriculum, explore, figure, blog):
+    for module in (
+        search,
+        papers,
+        review,
+        bookmarks,
+        curriculum,
+        explore,
+        figure,
+        blog,
+        decisions,
+        projects,
+    ):
         registered.extend(module.register(mcp, client_factory, capabilities))
     _forbid_unknown_tool_arguments(mcp, registered)
     return registered

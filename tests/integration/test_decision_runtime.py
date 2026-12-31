@@ -1,0 +1,312 @@
+"""Opt-in local Uvicorn + MCP stdio test. Never uses a running service or personal data."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import secrets
+import subprocess
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx
+import pytest
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+BACKEND = os.getenv("JH_TEST_BACKEND")
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE = Path(os.environ.get("JH_TEST_WHEEL", ROOT / "src")).resolve()
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not BACKEND, reason="Set JH_TEST_BACKEND"),
+]
+
+
+@asynccontextmanager
+async def _stdio(folder, url, token):
+    parameters = StdioServerParameters(
+        command=sys.executable,
+        args=["-B", "-m", "jiphyeonjeon_mcp"],
+        cwd=folder,
+        env={
+            "PYTHONPATH": str(PACKAGE),
+            "JIPHYEONJEON_BASE_URL": url,
+            "JIPHYEONJEON_TOKEN": token,
+            "JIPHYEONJEON_AUTO_UPDATE_CHECK": "0",
+            "JIPHYEONJEON_USAGE_TELEMETRY": "0",
+            "NO_PROXY": "127.0.0.1",
+        },
+    )
+    async with stdio_client(parameters) as streams, ClientSession(*streams) as session:
+        await session.initialize()
+        yield session
+
+
+async def _call(session, tool, **arguments):
+    response = await session.call_tool(tool, arguments)
+    assert not response.isError, (tool, response.content)
+    assert response.structuredContent is not None
+    return response.structuredContent
+
+
+async def _exercise_catalog(client):
+    """Check every annotated pair through the SDK, with no in-process access to the index."""
+    from decimal import Decimal
+
+    offset = 0
+    seen = set()
+    tables = groups = pairs = 0
+    while offset is not None:
+        page = await _call(
+            client,
+            "search_review_knowledge",
+            query="*",
+            evidence_only=True,
+            limit=10,
+            offset=offset,
+        )
+        for post in page["results"]:
+            assert post["slug"] not in seen
+            seen.add(post["slug"])
+            for card in post["tables"]:
+                detail = await _call(
+                    client,
+                    "search_review_knowledge",
+                    query=post["slug"],
+                    table_line=card["line"],
+                    evidence_only=True,
+                )
+                tables += 1
+                matrix = {
+                    r[0]: dict(zip(detail["header"][1:], r[1:], strict=True))
+                    for r in detail["rows"]
+                }
+                for check in detail["checks"]:
+                    groups += 1
+                    coords = []
+                    values = []
+                    for member in check["members"]:
+                        row = check.get("row", member)
+                        column = check.get("column", member)
+                        coords.append(
+                            {
+                                "review_slug": post["slug"],
+                                "review_blob": post["blob"],
+                                "line": card["line"],
+                                "row": row,
+                                "column": column,
+                            }
+                        )
+                        values.append(Decimal(matrix[row][column].removesuffix("%")))
+                    for i, first in enumerate(coords[:-1]):
+                        for j in range(i + 1, len(coords), 7):
+                            result = await _call(
+                                client,
+                                "compare_papers",
+                                observations=[first, *coords[j : j + 7]],
+                                direction=check["direction"],
+                            )
+                            assert result["experiment"]["baseline"] == check["members"][i]
+                            assert len(result["comparisons"]) == len(values[j : j + 7])
+                            for b, score in zip(
+                                result["comparisons"], values[j : j + 7], strict=True
+                            ):
+                                pairs += 1
+                                assert b["status"] == "conditional"
+                                assert b["difference"] == float(score - values[i])
+                                assert b["improvement"] == b["difference"] * (
+                                    1 if check["direction"] == "higher" else -1
+                                )
+        offset = page["next_offset"]
+    assert len(seen) == page["checked_reviews"] and pairs >= 1000
+    print(
+        f"PASS: stdio catalog {len(seen)} reviews, {tables} tables, {groups} groups, {pairs} pairs"
+    )
+
+
+async def _exercise(tmp_path, port, sid, password, python):
+    url = f"http://127.0.0.1:{port}"
+    async with httpx.AsyncClient(
+        base_url=url, trust_env=False, transport=httpx.AsyncHTTPTransport(retries=3)
+    ) as api:
+        tokens = []
+        for name in ("author", "reader"):
+            login = await api.post("/api/auth/login", json={"username": name, "password": password})
+            login.raise_for_status()
+            tokens.append(login.json()["access_token"])
+        async with (
+            _stdio(tmp_path, url, tokens[0]) as author,
+            _stdio(tmp_path, url, tokens[1]) as reader,
+        ):
+            tools = {t.name for t in (await author.list_tools()).tools}
+            assert len(tools) == 19
+            report = await _call(author, "get_review_report", session_id=sid)
+            brief = report["answer_brief"]
+            assert brief["counts"] == {"metrics": 2, "comparisons": 0, "cautions": 1}, brief
+            assert brief["cautions"][0]["verification_status"] == "contradicted"
+            first = await _call(author, "get_review_evidence", session_id=sid, limit=1)
+            assert first["total"] == 3 and first["next_offset"] == 1
+            assert first["claims"][0]["evidence_source"]["page"] == 2
+            assert first["claims"][0]["applies_only_to"]["model"] == "8B"
+            assert (
+                "Candidate"
+                in (await _call(author, "get_review_evidence", session_id=sid, offset=1, limit=1))[
+                    "claims"
+                ][0]["text"]
+            )
+            rows = [
+                {
+                    "session_id": sid,
+                    "claim_id": c["id"],
+                    "dataset": "local",
+                    "split": "test",
+                    "model": "8B",
+                    "budget": "8k",
+                    "protocol": "Recall @ 10",
+                }
+                for c in brief["metrics"]
+            ]
+            table = await _call(
+                author, "compare_papers", observations=rows, direction="higher", minimum_gain=1.5
+            )
+            assert table["comparisons"][0]["difference"] == 1.75
+            assert table["comparisons"][0]["meets_declared_threshold"] is True
+            rows[1]["budget"] = "4k"
+            blocked = await _call(author, "compare_papers", observations=rows)
+            assert "difference" not in blocked["comparisons"][0]
+            index = await _call(author, "search_review_knowledge", query="2502.11371v3")
+            assert index["results"][0]["slug"] == "rag-vs-graphrag-systematic-evaluation"
+            slug = index["results"][0]["slug"]
+            items = [
+                {"review_slug": slug, "line": 280, "row": r, "column": "MultiHop Overall"}
+                for r in ("8B RAG, token matched", "8B Community Local", "70B Community Local")
+            ]
+            editorial = await _call(
+                author, "compare_papers", observations=items, direction="higher"
+            )
+            assert editorial["comparisons"][0]["difference"] == -0.32
+            assert "difference" not in editorial["comparisons"][1]
+            assert "model" in editorial["comparisons"][1]["mismatched"]
+            for item in items[:2]:
+                item["column"] = "Temporal"
+            temporal = await _call(author, "compare_papers", observations=items[:2])
+            assert temporal["comparisons"][0]["difference"] == 13.89
+            for item in items[:2]:
+                item["column"] = "Null"
+            abstain = await _call(author, "compare_papers", observations=items[:2])
+            assert abstain["comparisons"][0]["difference"] == -8.97
+            await _exercise_catalog(author)
+            created = await _call(
+                author,
+                "record_research_decision",
+                name="Private pilot",
+                goal="Reduce cost",
+                decision="Compare again",
+                review_ids=[sid],
+            )
+            pid = created["id"]
+            assert created["revision"] == 1
+            assert (await _call(reader, "get_research_project"))["projects"] == []
+            for name, inputs in [
+                ("get_research_project", {"project_id": pid}),
+                ("get_review_evidence", {"session_id": sid}),
+                (
+                    "record_research_decision",
+                    {"name": "draft", "goal": "evaluate", "decision": "link", "review_ids": [sid]},
+                ),
+            ]:
+                denied = await reader.call_tool(name, inputs)
+                assert denied.isError
+            assert (await _call(reader, "get_research_project"))["projects"] == []
+            async with _stdio(tmp_path, url, tokens[0]) as second:
+                responses = await asyncio.gather(
+                    *[
+                        client.call_tool(
+                            "record_research_decision",
+                            {"project_id": pid, "revision": 1, "decision": choice},
+                        )
+                        for client, choice in ((author, "trial-A"), (second, "trial-B"))
+                    ]
+                )
+                assert sum(r.isError for r in responses) == 1
+                final = await _call(second, "get_research_project", project_id=pid)
+                assert final["revision"] == 2 and final["findings"].count("trial-") == 1
+                assert final["entries"] == [{"kind": "reviews", "id": sid}]
+                winner = next(r.structuredContent for r in responses if not r.isError)
+                assert winner["updated_at"] == final["updated_at"]
+            if os.getenv("JH_TEST_BROWSER") == "1":
+                child = await asyncio.create_subprocess_exec(
+                    str(python),
+                    "-B",
+                    str(Path(__file__).with_name("decision_browser.py")),
+                    cwd=tmp_path,
+                    stdin=asyncio.subprocess.PIPE,
+                )
+                try:
+                    await child.communicate(json.dumps([port, sid, tokens[0]]).encode())
+                    assert child.returncode == 0
+                finally:
+                    if child.returncode is None:
+                        child.terminate()
+                        await child.wait()
+            print(
+                "PASS: 19 tools, 2 logins, PDF evidence, guarded comparison, offline index, "
+                "account isolation, concurrent writers and read-back"
+            )
+
+
+@pytest.fixture
+def local_backend(tmp_path):
+    backend = Path(BACKEND).resolve()
+    python = Path(os.environ.get("JH_BACKEND_PYTHON", backend / ".venv/bin/python")).absolute()
+    if "JH_TEST_WHEEL" in os.environ:
+        assert PACKAGE.suffix == ".whl" and PACKAGE.is_file()
+    password = secrets.token_urlsafe(24)
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(tmp_path),
+        "PYTHONPATH": str(backend),
+        "DATA_DIR": str(tmp_path / "data"),
+        "PYTHON_DOTENV_DISABLED": "1",
+        "JWT_SECRET": secrets.token_urlsafe(48),
+        "INDEXNOW_ENABLED": "false",
+        "JH_TEST_BROWSER": os.getenv("JH_TEST_BROWSER", "0"),
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+    }
+    with (tmp_path / "server.log").open("w") as log:
+        proc = subprocess.Popen(
+            [str(python), "-B", str(Path(__file__).with_name("decision_server.py"))],
+            cwd=tmp_path,
+            env=env,
+            stdout=log,
+            stderr=log,
+            stdin=subprocess.PIPE,
+        )
+        try:
+            proc.stdin.write(password.encode() + b"\n")
+            proc.stdin.close()
+            yield proc, password, python
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+
+
+async def test_decision_runtime(tmp_path, local_backend):
+    proc, password, python = local_backend
+    ready = tmp_path / "ready.json"
+    async with asyncio.timeout(80):
+        while not ready.exists():
+            if proc.poll() is not None:
+                pytest.fail((tmp_path / "server.log").read_text()[-2000:])
+            await asyncio.sleep(0.1)
+        startup = json.loads(ready.read_text())
+        await _exercise(tmp_path, startup["port"], startup["session"], password, python)
