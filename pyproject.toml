@@ -18,7 +18,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "mcp[cli]>=1.2.0,<2",
+    "mcp[cli]>=1.30.0,<2",
     "httpx>=0.27.0",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.14.2",
@@ -45,6 +45,15 @@ dev = [
     "respx>=0.21.0",
     "ruff>=0.6.0",
     "mypy>=1.11.0",
+]
+
+[tool.uv]
+# Advisory floors for dependencies already required by httpx and mcp.
+constraint-dependencies = [
+    "anyio>=4.14.2",
+    "certifi>=2026.10.18",
+    "cryptography>=50.0.0",
+    "pyjwt>=2.15.0",
 ]
 
 [tool.ruff]
