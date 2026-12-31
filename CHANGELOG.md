@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.10 — 2026-12-31
 
 - Find line-addressed editorial excerpts for all 261 reviews, including 55 without
   usable numeric tables. Filter the 174 pending reviews by their next source check.
