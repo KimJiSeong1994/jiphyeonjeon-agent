@@ -9,7 +9,7 @@ from pathlib import Path
 SETUP = Path(__file__).resolve().parents[2] / "scripts" / "setup_client.py"
 
 
-async def exercise_codex(tmp_path, base_url, token, session_id):
+async def exercise_codex(tmp_path, base_url, token, session_id, has_workspace=False):
     home = tmp_path / "codex user"
     codex_home = home / ".codex"
     await asyncio.to_thread(codex_home.mkdir, parents=True)
@@ -38,7 +38,7 @@ async def exercise_codex(tmp_path, base_url, token, session_id):
             stdout=asyncio.subprocess.PIPE,
         )
         try:
-            await _exercise_server(server, home, offline, session_id)
+            await _exercise_server(server, home, offline, session_id, has_workspace)
         finally:
             server.stdin.close()
             try:
@@ -48,7 +48,7 @@ async def exercise_codex(tmp_path, base_url, token, session_id):
                 await server.wait()
 
 
-async def _exercise_server(proc, home, offline, session_id):
+async def _exercise_server(proc, home, offline, session_id, has_workspace):
     seq = 0
 
     def send(message):
@@ -122,7 +122,13 @@ async def _exercise_server(proc, home, offline, session_id):
         assert comparison["comparisons"][0]["difference"] == 13.6
         print("PASS: Codex offline discovery and metric comparison")
     else:
-        assert len(tools) == 19 and "search_papers" in tools
+        assert len(tools) == (22 if has_workspace else 19) and "search_papers" in tools
+        if has_workspace:
+            assert {
+                "get_project_workspace",
+                "query_project_evidence",
+                "save_project_evidence",
+            } <= tools
         result = await call("get_review_evidence", session_id=session_id, limit=1)
         assert result["total"] == 3 and result["claims"][0]["evidence_source"]["page"] == 2
-        print("PASS: Codex authenticated discovery of 19 tools and account evidence")
+        print(f"PASS: Codex authenticated discovery of {len(tools)} tools and account evidence")

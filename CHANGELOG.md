@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.1.11 — 2027-01-01
 
+- Read and query the private project evidence workspace and save evidence or decisions
+  with explicit confirmation. Registration requires both project capabilities.
+- Keep paired measurements and experiment snapshots private by default. Preserve the
+  original trial values and historical decisions when editing notes or adding evidence.
 - Register the stdio server and install skills for Codex, Claude Code or both.
   Existing environment-based starts and the default Claude setup remain supported.
 - Use `--offline` for bundled review search and comparisons without a login or API calls.

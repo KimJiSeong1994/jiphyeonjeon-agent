@@ -76,6 +76,17 @@ OPERATIONS: tuple[SourceOperation, ...] = (
 )
 
 
+WORKSPACE_OPERATIONS = (
+    SourceOperation("routers/project_workspace.py", "router", "get", ""),
+    SourceOperation("routers/project_workspace.py", "router", "put", "", "Notebook"),
+    SourceOperation("routers/project_workspace.py", "router", "post", "/query", "EvidenceQuery"),
+)
+ME_ROUTERS = {
+    "routers/research_projects.py": "project_router",
+    "routers/project_workspace.py": "workspace_router",
+}
+
+
 def _call_name(node: ast.AST) -> str | None:
     if isinstance(node, ast.Name):
         return node.id
@@ -166,7 +177,11 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
     errors: list[str] = []
     trees: dict[str, ast.Module] = {}
 
-    for operation in OPERATIONS:
+    operations = OPERATIONS
+    # Servers predating project_evidence legitimately have no workspace router.
+    if (root / "routers/project_workspace.py").is_file():
+        operations += WORKSPACE_OPERATIONS
+    for operation in operations:
         path = root / operation.file
         try:
             tree = trees.get(operation.file)
@@ -174,16 +189,16 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
                 tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
                 trees[operation.file] = tree
             prefix = _router_prefix(tree, operation.router_name)
-            if operation.file == "routers/research_projects.py":
+            if mount := ME_ROUTERS.get(operation.file):
                 parent = ast.parse((root / "routers/me.py").read_text(encoding="utf-8"))
                 if not any(
                     isinstance(node, ast.Call)
                     and _call_name(node.func) == "include_router"
                     and node.args
-                    and _call_name(node.args[0]) == "project_router"
+                    and _call_name(node.args[0]) == mount
                     for node in ast.walk(parent)
                 ):
-                    raise ValueError("research_projects router not mounted")
+                    raise ValueError(f"{mount} not mounted")
                 prefix = _router_prefix(parent, "router") + prefix
         except (OSError, SyntaxError, ValueError) as exc:
             errors.append(f"{operation.file}: {exc}")

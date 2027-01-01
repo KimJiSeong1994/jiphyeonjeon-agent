@@ -24,7 +24,7 @@ The project takes its name from the Hall of Worthies, a royal research institute
 - **로그인 없이 근거 비교** — 공개 리뷰 261편을 기기에서 검색하고, 실험 조건과 지표가 같은 수치를 비교합니다. 기본 비교에는 원문과 대조한 셀만 사용합니다.
 - **로그인 후 논문 검색과 딥리뷰** — arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean에서 논문을 찾고, 관심 논문을 북마크하거나 인용 관계와 학습 순서를 살펴볼 수 있습니다.
 
-Codex와 Claude Code에서 같은 스킬 9개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 19개를 사용할 수 있습니다.
+Codex와 Claude Code에서 같은 스킬 9개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 22개를 사용할 수 있습니다.
 
 > 집현전에서 GFM-RAG와 ColBERTv2의 HotpotQA 검색 결과를 비교해 줘. 상위 2개와 5개에서 재현율 차이가 어떻게 달라져?
 
@@ -53,7 +53,7 @@ cd ~/jiphyeonjeon-agent
 | 두 클라이언트에 같은 계정으로 설치 | `bash scripts/setup.sh --client both` |
 
 - **오프라인 모드**는 설치 후 네트워크 연결 없이 `search_review_knowledge`와 `compare_papers`를 사용합니다. 리뷰 261편에서 공개 해설과 대조된 표를 찾을 수 있습니다. 개인 리뷰 세션은 사용할 수 없습니다. `--offline`은 Claude Code와 두 클라이언트 동시 설치에도 쓸 수 있습니다. 최초 설치에서는 uv가 필요한 패키지를 내려받을 수 있습니다.
-- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 19개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
+- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 22개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
 - 설치 명령은 현재 저장소의 Python 실행 파일을 등록합니다. 저장소를 이동했을 때도 다시 설치하세요. 별도 `CODEX_HOME`을 사용하는 앱은 터미널과 설정 위치가 다를 수 있습니다. 해당 프로필에서 설치하고 확인하세요.
 
 ### Codex에서 확인하기
@@ -77,7 +77,7 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 
 ## Features
 
-### Tools (19)
+### Tools (최대 22개)
 
 | Tool | What it does | 집현전 엔드포인트 |
 |------|------------|-------------------|
@@ -91,6 +91,9 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 | `compare_papers` | 출처에서 수치를 읽고 조건별 차이와 실험 기준 산출 | 공개 색인 또는 세션 근거 조회 |
 | `get_research_project` | 내 프로젝트 목록 또는 지정 프로젝트 기록 | `GET /api/me/research-projects` |
 | `record_research_decision` | 새 프로젝트 생성 또는 판단·실험 결과 추가 | `POST /api/me/research-projects`, `PUT /api/me/research-projects/{id}` |
+| `get_project_workspace` | 개인 근거표와 리비전 조회 | `GET /api/me/research-projects/{id}/workspace` |
+| `query_project_evidence` | 1~4개 자료에서 발췌·표 찾기 | `POST /api/me/research-projects/{id}/workspace/query` |
+| `save_project_evidence` | 요청한 근거·계획·판단 저장 | `PUT /api/me/research-projects/{id}/workspace` |
 | `list_bookmarks` | 내 북마크 목록 | `GET /api/bookmarks` |
 | `add_bookmark` | 논문을 북마크 (metadata 직접 지정 가능) | `POST /api/bookmarks/from-paper` |
 | `remove_bookmark` | 북마크 삭제 | `DELETE /api/bookmarks/{id}` |
@@ -124,6 +127,10 @@ make install-skills CLIENT=codex  # Codex
 make install-skills               # Claude Code
 make install-skills CLIENT=both   # 두 클라이언트
 ```
+
+### 연구 근거표
+
+`research_projects`와 `project_evidence`를 모두 지원하는 서버에서는 웹의 **내 연구 → 프로젝트 → 연구 근거표**와 MCP에서 같은 근거와 판단을 확인합니다. [사용법과 보관 범위](./docs/research-workspace.md) · [제품 전략과 벤치마크 검토](./docs/strategy/research-workspace-2027-01.md)
 
 ### 연구 판단 예시
 
@@ -391,6 +398,10 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 ---
 
 ## Roadmap
+
+### v0.1.11
+- [연구 근거표](./docs/research-workspace.md)에서 선택한 자료를 조회하고, 근거와 판단을 저장할 수 있다. 기본 조회에서는 개인 측정값과 실험 이력을 제외한다.
+- Codex와 Claude Code에서 같은 프로젝트를 사용할 수 있다. 오프라인에서는 공개 리뷰 검색과 수치 비교를 지원한다.
 
 ### v0.1.10
 - 공개 리뷰 261편에서 연구 질문, 방법, 평가, 한계에 관한 해설을 찾고 원문 대조가 필요한 리뷰를 작업별로 조회한다.

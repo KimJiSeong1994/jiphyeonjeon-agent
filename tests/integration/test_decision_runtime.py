@@ -173,6 +173,136 @@ async def _exercise_catalog(client):
     assert "metric" in mixed["comparisons"][0]["mismatched"]
 
 
+WORKSPACE_TOOLS = {"get_project_workspace", "query_project_evidence", "save_project_evidence"}
+
+
+async def _exercise_workspace(api, token, author, reader, pid, sid):
+    """Real stdio → HTTP → owner-bound evidence, and a web selection preserved on MCP edits."""
+    project = {"project_id": pid}
+    read = "get_project_workspace"
+    ask = "query_project_evidence"
+    save = "save_project_evidence"
+    path = f"/api/me/research-projects/{pid}/workspace"
+    headers = {"Authorization": f"Bearer {token}"}
+    initial = await _call(author, read, **project)
+    assert initial["revision"] == 0 and initial["cards"] == []
+    source = {"kind": "review", "id": sid}
+    question = {**project, "question": "Compare baseline and candidate Recall", "sources": [source]}
+    result = await _call(author, ask, **question)
+    found = result["sources"][0]
+    assert found["status"] == "ready" and found["id"] == sid
+    cells = {p["row"]: p for p in found["passages"] if p["type"] == "table_cell"}
+    assert cells["Baseline"]["value"] == "72.50%"
+    assert cells["Candidate"]["value"] == "74.25%"
+    assert all(p["page"] == 2 and p["verification_status"] == "verified" for p in cells.values())
+    refs = [{**source, "key": cells[name]["key"]} for name in ("Baseline", "Candidate")]
+    cards = [{**ref, "note": f"Private note {i}"} for i, ref in enumerate(refs)]
+    plan = {
+        "hypothesis": "Recall should improve",
+        "baseline": "Baseline",
+        "controls": "8B, 8k",
+        "success_criteria": "Gain at least 1.5 pp",
+    }
+    decision = {"status": "proposed", "text": "Reproduce privately", "evidence": refs}
+    addition = {
+        **project,
+        "confirm": True,
+        "revision": 0,
+        "cards": cards,
+        **plan,
+        "decision": decision,
+    }
+    receipt = await _call(author, save, **addition)
+    assert receipt == {**project, "revision": 1, "card_count": 2, "decision_count": 1}
+    summary = await _call(author, read, **project)
+    assert summary["revision"] == 1 and all(c["available"] for c in summary["cards"])
+    for hidden in ("Private note", "Reproduce privately", "74.25%", "8B, 8k"):
+        assert hidden not in json.dumps(summary)
+
+    # A web PUT explicitly orders the comparison. An older revision must now fail,
+    # and a current workspace edit must preserve that order and the original decision.
+    selected = [ref["key"] for ref in reversed(refs)]
+    web = await api.put(
+        path + "?revision=1",
+        headers=headers,
+        json={**plan, "document_ids": [], "cards": cards, "comparison": selected},
+    )
+    assert web.status_code == 200 and web.json()["revision"] == 2
+    edit = {**project, "confirm": True, "revision": 1, "controls": "Recheck costs"}
+    assert (await author.call_tool(save, edit)).isError
+    for name, args in [(read, project), (ask, question), (save, {**edit, "revision": 2})]:
+        denied = await reader.call_tool(name, args)
+        assert denied.isError and "Private note" not in str(denied.content)
+    assert (await _call(author, save, **{**edit, "revision": 2}))["revision"] == 3
+    detail = await _call(author, read, **project, include_excerpts=True)
+    assert detail["revision"] == 3 and detail["controls"] == "Recheck costs"
+    assert detail["comparison"] == selected
+    assert [card["note"] for card in detail["cards"]] == ["Private note 0", "Private note 1"]
+    assert detail["cards"][1]["passage"] == cells["Candidate"]
+    saved = detail["decisions"]
+    assert len(saved) == 1 and saved[0]["created_at"] and saved[0]["plan"] == plan
+    assert all(saved[0][key] == value for key, value in decision.items())
+    assert (await api.get(path, headers=headers)).json() == detail
+    assert (await _call(author, "get_research_project", **project))["revision"] == 1
+    print("PASS: stdio project evidence, note, decision snapshot, account and revision isolation")
+
+
+async def _exercise_web_experiment(api, token, author, pid):
+    """A web-owned run survives an unrelated MCP edit and freezes on an explicit decision."""
+    root = f"/api/me/research-projects/{pid}/workspace"
+    headers = {"Authorization": f"Bearer {token}"}
+    get = "get_project_workspace"
+    project = {"project_id": pid}
+    initial = await _call(author, get, **project, include_excerpts=True)
+    refs = [{k: row[k] for k in ("kind", "id", "key")} for row in initial["cards"]]
+    experiment = {
+        "candidate": "Web-only run B",
+        "metric": "Recall",
+        "unit": "%",
+        "direction": "higher",
+        "minimum_gain": "1.50",
+        "repetitions": 2,
+        "runs": [{"baseline": "66.10", "candidate": "68.245"}],
+        "source_keys": [r["key"] for r in refs],
+    }
+    payload = {
+        **{k: initial[k] for k in ("hypothesis", "baseline", "controls", "success_criteria")},
+        "document_ids": [],
+        "cards": [
+            {**ref, "note": c["note"]} for ref, c in zip(refs, initial["cards"], strict=True)
+        ],
+        "experiment": experiment,
+    }
+    updated = await api.put(
+        root, headers=headers, params={"revision": initial["revision"]}, json=payload
+    )
+    updated.raise_for_status()
+    state = await _call(author, get, **project, include_excerpts=True)
+    assert state["experiment"] == experiment
+    assert "experiment" not in state["decisions"][0]
+    save = "save_project_evidence"
+    change = await _call(
+        author,
+        save,
+        **project,
+        revision=state["revision"],
+        confirm=True,
+        controls="Confirm cost and latency",
+    )
+    decision = {"status": "deferred", "text": "Wait for the second run", "evidence": refs}
+    await _call(
+        author, save, **project, revision=change["revision"], confirm=True, decision=decision
+    )
+    full = await _call(author, get, **project, include_excerpts=True)
+    assert full["experiment"] == full["decisions"][-1]["experiment"] == experiment
+    assert full["decisions"][-1]["plan"]["controls"] == "Confirm cost and latency"
+    assert full["decisions"][:-1] == initial["decisions"]
+    assert full == (await api.get(root, headers=headers)).json()
+    metadata = await _call(author, get, **project)
+    assert not any(s in json.dumps(metadata) for s in ("experiment", "Web-only run B", "68.245"))
+    print("PASS: web experiment, private MCP read, edit without replay and decision snapshot")
+
+
 async def _exercise(tmp_path, port, sid, password, python):
     url = f"http://127.0.0.1:{port}"
     async with httpx.AsyncClient(
@@ -183,16 +313,20 @@ async def _exercise(tmp_path, port, sid, password, python):
             login = await api.post("/api/auth/login", json={"username": name, "password": password})
             login.raise_for_status()
             tokens.append(login.json()["access_token"])
+        version = await api.get("/api/version")
+        version.raise_for_status()
+        has_workspace = "project_evidence" in version.json()["capabilities"]
         if os.getenv("JH_TEST_CODEX") == "1":
             from tests.integration.codex_runtime import exercise_codex
 
-            await exercise_codex(tmp_path, url, tokens[0], sid)
+            await exercise_codex(tmp_path, url, tokens[0], sid, has_workspace)
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
             _stdio(tmp_path, url, tokens[1]) as reader,
         ):
             tools = {t.name for t in (await author.list_tools()).tools}
-            assert len(tools) == 19
+            assert len(tools - WORKSPACE_TOOLS) == 19
+            assert tools & WORKSPACE_TOOLS == (WORKSPACE_TOOLS if has_workspace else set())
             report = await _call(author, "get_review_report", session_id=sid)
             brief = report["answer_brief"]
             assert brief["counts"] == {"metrics": 2, "comparisons": 0, "cautions": 1}, brief
@@ -259,6 +393,8 @@ async def _exercise(tmp_path, port, sid, password, python):
             )
             pid = created["id"]
             assert created["revision"] == 1
+            if has_workspace:
+                await _exercise_workspace(api, tokens[0], author, reader, pid, sid)
             assert (await _call(reader, "get_research_project"))["projects"] == []
             for name, inputs in [
                 ("get_research_project", {"project_id": pid}),
@@ -296,15 +432,21 @@ async def _exercise(tmp_path, port, sid, password, python):
                     stdin=asyncio.subprocess.PIPE,
                 )
                 try:
-                    await child.communicate(json.dumps([port, sid, tokens[0]]).encode())
+                    await child.communicate(
+                        json.dumps([port, sid, tokens[0], has_workspace]).encode()
+                    )
                     assert child.returncode == 0
                 finally:
                     if child.returncode is None:
                         child.terminate()
                         await child.wait()
+            if has_workspace:
+                schema = (await api.get("/openapi.json")).json()
+                if "experiment" in schema["components"]["schemas"]["Notebook"]["properties"]:
+                    await _exercise_web_experiment(api, tokens[0], author, pid)
             print(
-                "PASS: 19 tools, 2 logins, PDF evidence, guarded comparison, offline index, "
-                "account isolation, concurrent writers and read-back"
+                f"PASS: {len(tools)} tools, 2 logins, PDF evidence, guarded comparison, "
+                "offline index, account isolation, concurrent writers and read-back"
             )
 
 

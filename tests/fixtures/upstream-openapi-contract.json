@@ -11,6 +11,8 @@
     "/api/deep-review/verification/{session_id}": {"get": {}},
     "/api/me/research-projects": {"get": {}, "post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectBody"}}}}}},
     "/api/me/research-projects/{project_id}": {"put": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProjectBody"}}}}}},
+    "/api/me/research-projects/{project_id}/workspace": {"get": {}, "put": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Notebook"}}}}}},
+    "/api/me/research-projects/{project_id}/workspace/query": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/EvidenceQuery"}}}}}},
     "/api/bookmarks": {"get": {}},
     "/api/bookmarks/from-paper": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/BookmarkFromPaperRequest"}}}}}},
     "/api/bookmarks/{bookmark_id}": {"delete": {}},
@@ -24,6 +26,8 @@
     "schemas": {
       "VersionResponse": {"type": "object", "properties": {"version": {}, "capabilities": {}, "mcp_min_client": {}}},
       "ProjectBody": {"type": "object", "properties": {"name": {}, "goal": {}, "findings": {}, "conflicts": {}, "questions": {}, "entries": {}}},
+      "Notebook": {"type": "object", "properties": {"cards": {}, "document_ids": {}, "hypothesis": {}, "baseline": {}, "controls": {}, "success_criteria": {}, "decision": {}}},
+      "EvidenceQuery": {"type": "object", "properties": {"question": {}, "sources": {}}},
       "SearchRequest": {"type": "object", "properties": {"query": {}, "max_results": {}, "year_start": {}, "year_end": {}}},
       "DeepReviewRequest": {"type": "object", "properties": {"paper_ids": {}, "num_researchers": {}, "fast_mode": {}}},
       "BookmarkFromPaperRequest": {"type": "object", "properties": {"title": {}, "authors": {}, "year": {}, "venue": {}, "arxiv_id": {}, "doi": {}, "topic": {}, "tags": {}, "context": {}}},
