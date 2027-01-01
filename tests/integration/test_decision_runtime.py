@@ -183,6 +183,10 @@ async def _exercise(tmp_path, port, sid, password, python):
             login = await api.post("/api/auth/login", json={"username": name, "password": password})
             login.raise_for_status()
             tokens.append(login.json()["access_token"])
+        if os.getenv("JH_TEST_CODEX") == "1":
+            from tests.integration.codex_runtime import exercise_codex
+
+            await exercise_codex(tmp_path, url, tokens[0], sid)
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
             _stdio(tmp_path, url, tokens[1]) as reader,

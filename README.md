@@ -1,11 +1,12 @@
 <div align="center">
   <h1>jiphyeonjeon-agent</h1>
 
-  <p><strong>Bring 집현전 to Claude — 논문 검색 · 딥리뷰 · 북마크 · 커리큘럼까지 Claude 대화창에서</strong></p>
+  <p><strong>Codex와 Claude에서 집현전으로 논문 검색 · 근거 비교 · 딥리뷰</strong></p>
 
   [![CI](https://img.shields.io/github/actions/workflow/status/KimJiSeong1994/jiphyeonjeon-agent/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/KimJiSeong1994/jiphyeonjeon-agent/actions/workflows/ci.yml)
   [![License](https://img.shields.io/badge/License-Apache_2.0-green?style=for-the-badge)](./LICENSE)
   [![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+  [![Codex Compatible](https://img.shields.io/badge/Codex-Compatible-222222?style=for-the-badge)](https://developers.openai.com/codex/mcp)
   [![Claude Code Compatible](https://img.shields.io/badge/Claude_Code-Compatible-blue?style=for-the-badge)](https://claude.ai)
   [![Release](https://img.shields.io/github/v/release/KimJiSeong1994/jiphyeonjeon-agent?include_prereleases&style=for-the-badge)](https://github.com/KimJiSeong1994/jiphyeonjeon-agent/releases)
 </div>
@@ -14,82 +15,64 @@
 
 ---
 
-**Jiphyeonjeon (집현전) is an agent-native research workspace for academic papers.** It exposes 집현전 (PaperReviewAgent) as native MCP tools, so Claude — and any MCP client — can search papers across 6 sources, run **deep multi-agent paper reviews**, explore citation graphs, generate learning curricula, and draft figures, all from one conversation. Unlike search-only research MCP servers, it covers the full workflow: **discover → deeply review → learn → visualize → publish.**
+**Jiphyeonjeon (집현전) is an agent-native research workspace for academic papers.** It exposes 집현전 (PaperReviewAgent) as native MCP tools, so Codex, Claude Code and other MCP clients can search papers across 6 sources, run **deep multi-agent paper reviews**, explore citation graphs, generate learning curricula, and draft figures, all from one conversation. Unlike search-only research MCP servers, it covers the full workflow: **discover → deeply review → learn → visualize → publish.**
 
-한 번의 Claude 대화로 집현전의 모든 기능 접근. 자신의 계정 권한 그대로, 검색·리뷰·북마크·커리큘럼을 자동 실행합니다.
+Codex와 Claude Code에서 같은 집현전 MCP를 사용합니다. 로그인하면 계정 권한에 따라 검색·리뷰·북마크·커리큘럼을 이용할 수 있습니다. 공개 리뷰의 근거는 오프라인에서도 검색하고 비교할 수 있습니다.
 
 ---
 
 ## Why jiphyeonjeon-agent?
 
-- **Claude 대화 한 번으로 집현전 6개 소스 검색 (arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean) 부터 딥리뷰·북마크·커리큘럼까지** — 자연어로 "GraphRAG 논문 5개 찾아서 리뷰해줘" 하면 자동 실행
+- **Codex나 Claude 대화 한 번으로 집현전 6개 소스 검색 (arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean) 부터 딥리뷰·북마크·커리큘럼까지** — 자연어로 "GraphRAG 논문 5개 찾아서 리뷰해줘" 하면 자동 실행
 - **내 집현전 계정 권한 그대로** — 북마크·리뷰 기록은 내 것만 보이고 수정됨
-- **최대 19개 도구 + 9개 스킬** — Claude가 자연어 요청을 자동으로 매핑하는 에이전트 인터페이스
+- **최대 19개 도구 + 9개 스킬** — 클라이언트가 자연어 요청을 자동으로 매핑하는 에이전트 인터페이스
 - **집현전 버전에 맞춰 노출 도구 집합 자동 조정** — capability negotiation으로 호환성 보장
 - **로컬 머신 stdio — 외부 서버·OAuth 셋업 없이 즉시 동작**
 
-> Named after the Jiphyeonjeon (집현전), the Hall of Worthies from the Joseon Dynasty — this bridge brings that collection of scholars into your Claude conversation.
+> Named after the Jiphyeonjeon (집현전), the Hall of Worthies from the Joseon Dynasty — this bridge brings that collection of scholars into your conversation.
 
 ---
 
 ## Quick Start
 
-### Option 1: Claude 한 줄 설치 (추천)
+### Codex와 Claude Code에 설치하기
 
-Claude Code에서 다음 중 하나를 말하면 자동 설치됩니다:
-
-```
-"집현전 agent 설치해줘"
-"jiphyeonjeon setup"
-"집현전 연결해줘"
-```
-
-`/jh:setup` 스킬이 자동 트리거되어 설치 과정을 안내합니다.
-
-**단계:**
-1. Claude Code에 위 텍스트 입력
-2. 집현전 username/password 물어봄 → 사용자가 터미널에서 `setup.sh` 실행
-3. 설치 완료 — 이후 `/jh:*` 스킬 즉시 사용 가능
-
-### Option 2: 터미널 원샷
+[uv](https://docs.astral.sh/uv/)와 사용할 클라이언트의 CLI를 준비하세요. macOS 또는 Linux 터미널에서 저장소를 내려받습니다. 이미 있다면 저장소 루트에서 시작하세요.
 
 ```bash
-# 1) clone — 경로는 자유 (아래는 예시)
 git clone https://github.com/KimJiSeong1994/jiphyeonjeon-agent.git ~/jiphyeonjeon-agent
 cd ~/jiphyeonjeon-agent
-
-# 2) 한 번에 설치 (uv sync + JWT 발급 프롬프트 + claude mcp add + 스킬 복사)
-bash scripts/setup.sh
 ```
 
-집현전 username/password 프롬프트 → Claude MCP 등록 → 완료.
+원하는 설치 명령 **하나**를 선택하세요. 같은 클라이언트에 다시 설치하면 기존 `jiphyeonjeon` 등록이 선택한 모드로 바뀝니다.
 
-### Option 3: 수동 (고급)
+| 대상 | 명령 |
+|---|---|
+| Codex에서 로그인 없이 리뷰 검색·비교 | `bash scripts/setup.sh --client codex --offline` |
+| Codex에서 계정 도구 사용 | `bash scripts/setup.sh --client codex` |
+| Claude Code만 설치 | `bash scripts/setup.sh` |
+| 두 클라이언트에 같은 계정으로 설치 | `bash scripts/setup.sh --client both` |
 
-JWT를 이미 가진 경우:
+- **오프라인 모드**는 설치 후 네트워크 연결 없이 `search_review_knowledge`와 `compare_papers`를 사용합니다. 리뷰 261편에서 공개 해설과 대조된 표를 찾을 수 있습니다. 개인 리뷰 세션은 사용할 수 없습니다. `--offline`은 Claude Code와 두 클라이언트 동시 설치에도 쓸 수 있습니다. 최초 설치에서는 uv가 필요한 패키지를 내려받을 수 있습니다.
+- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 19개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
+- 설치 명령은 현재 저장소의 Python 실행 파일을 등록합니다. 저장소를 이동했을 때도 다시 설치하세요. 별도 `CODEX_HOME`을 사용하는 앱은 터미널과 설정 위치가 다를 수 있습니다. 해당 프로필에서 설치하고 확인하세요.
+
+### Codex에서 확인하기
 
 ```bash
-JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
+codex mcp get jiphyeonjeon
 ```
 
-또는 `~/.claude/claude.json`에 수동 등록:
+새 세션의 `/mcp`에서 연결을 확인하고 “집현전에서 GFM-RAG의 HotpotQA R@2를 ColBERTv2와 비교해 줘”라고 요청하세요. 번들 표에서는 +13.6%p입니다. 계정 모드에서는 “집현전으로 GraphRAG 논문 세 편을 찾아 줘”도 사용할 수 있습니다.
 
-```json
-{
-  "mcpServers": {
-    "jiphyeonjeon": {
-      "command": "uv",
-      "args": ["--directory", "path/to/jiphyeonjeon-agent", "run", "jiphyeonjeon-mcp"],
-      "env": {
-        "JIPHYEONJEON_TOKEN": "<your-jwt>",
-        "JIPHYEONJEON_BASE_URL": "https://jiphyeonjeon.kr"
-      }
-    }
-  }
-}
+[Codex의 MCP 설정](https://developers.openai.com/codex/mcp)은 CLI의 `codex mcp add`로 등록합니다. 수동으로 오프라인 도구만 등록하려면 환경을 준비한 뒤 아래 명령을 사용하세요.
+
+```bash
+uv sync --frozen
+codex mcp add jiphyeonjeon -- "$PWD/.venv/bin/python" -I -m jiphyeonjeon_mcp --offline
 ```
 
-**참고**: `.venv/bin/python -m jiphyeonjeon_mcp` 직접 호출도 가능하며, uv 오버헤드 없이 더 빠르게 기동됩니다.
+Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-papers`처럼 입력하세요. [Codex 사용자 스킬](https://developers.openai.com/codex/skills)은 `~/.agents/skills`, Claude Code 스킬은 `~/.claude/skills`에 설치됩니다. 업데이트는 깨끗한 main 브랜치에서 `bash scripts/update.sh --client codex`를 실행합니다. 두 곳을 갱신할 때는 `--client both`를 사용하세요.
 
 ---
 
@@ -125,7 +108,7 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 
 | 스킬 | 트리거 | 흐름 |
 |------|-------|------|
-| `/jh:setup` | "집현전 agent 설치", "jiphyeonjeon setup" | 집현전 로그인 → JWT 발급 → Claude MCP 등록 → 스킬 복사 |
+| `/jh:setup` | "집현전 agent 설치", "jiphyeonjeon setup" | 클라이언트와 모드 선택 → MCP 등록 → 스킬 복사 |
 | `/jh:review-paper` | "딥리뷰", "deep review", "review this paper" | search → start_review → 폴링 → 리뷰 표시 |
 | `/jh:research-decision` | "적용할 방법을 비교하고 실험을 설계해줘" | 근거 조회 → 비교 조건 확인 → 실험 설계 → 요청 시 기록 |
 | `/jh:find-papers` | "논문 찾아줘", "find papers", "이런 조건의 논문" | 조건 정리 → 검색 → 조건별 확인 → 부족하면 재검색(최대 3회) |
@@ -138,7 +121,9 @@ JIPHYEONJEON_TOKEN=<your-jwt> bash scripts/setup.sh
 스킬 설치:
 
 ```bash
-make install-skills   # ~/.claude/skills/ 로 복사
+make install-skills CLIENT=codex  # Codex
+make install-skills               # Claude Code
+make install-skills CLIENT=both   # 두 클라이언트
 ```
 
 ### 연구 판단 예시
@@ -166,7 +151,7 @@ make install-skills   # ~/.claude/skills/ 로 복사
 
 ### Safety & Protocol
 
-- **Capability Negotiation** — `GET /api/version`의 성공 응답을 그대로 따르고 최소 MCP 버전을 검증. 프로브 실패·구형 서버는 공개 읽기 도구 2개(`search_papers`, `get_paper`)만 보수적으로 등록.
+- **Capability Negotiation** — `GET /api/version`의 성공 응답을 그대로 따르고 최소 MCP 버전을 검증. 프로브 실패·구형 서버는 계정 읽기 도구 2개(`search_papers`, `get_paper`)만 보수적으로 등록.
 - **Path Traversal Defense** — 모든 URL 내 id는 정규식 검증 (`[a-zA-Z0-9\-_.:]` 범위, 최대 200자).
 - **Prompt-Injection Framing** — 백엔드 에러 메시지는 `[backend said: ...]` 프레임으로 감싸고 제어문자 제거.
 - **JWT Security** — 토큰은 `SecretStr`로 관리, 로그/repr에 노출 안 함. 24시간 만료, revocation 지원.
@@ -174,18 +159,18 @@ make install-skills   # ~/.claude/skills/ 로 복사
 - **Contract Drift Gate** — 사용 중인 REST 경로·메서드·필드를 OpenAPI fixture와 PR CI에서 검증하고, 설정 시 nightly에서 live 문서도 검증.
 - **Connection Reuse** — stdio 서버 수명 동안 인증된 HTTP 연결 풀 하나를 재사용하고 종료 시 명시적으로 닫음.
 - **Privacy-bounded Usage Measurement** — 도구 이름·상태·소요 시간만 크기 제한 큐로 전송. 인자·결과·토큰은 수집하지 않으며 `JIPHYEONJEON_USAGE_TELEMETRY=0`으로 끌 수 있음.
-- **Stdio JSON-RPC** — 모든 로그는 stderr로, stdout은 JSON-RPC만 → Claude Code 통신 간섭 없음.
+- **Stdio JSON-RPC** — 모든 로그는 stderr로, stdout은 JSON-RPC만 → MCP 통신 간섭 없음.
 
 ---
 
 ## Architecture
 
 ```
-Claude Code (stdio)
+Codex / Claude Code (stdio)
         │
         ↓ (JSON-RPC)
   jiphyeonjeon-agent server
-  (FastMCP 1.0, async)
+  (FastMCP, async)
         │
         ↓ (httpx + Bearer JWT)
   집현전 FastAPI
@@ -193,12 +178,12 @@ Claude Code (stdio)
    localhost:8000 for self-hosting)
 ```
 
-부트스트랩 순서:
+오프라인 모드에서는 로컬 색인만 열며 API 요청·사용량 전송·버전 확인을 수행하지 않습니다. 계정 모드의 시작 순서는 다음과 같습니다.
 
-1. **Config Load** — `JIPHYEONJEON_TOKEN` + `JIPHYEONJEON_BASE_URL` env 읽기
+1. **Config Load** — 설치된 계정 파일 또는 기존 환경변수 읽기
 2. **Capability Probe** — `GET /api/version` 호출로 지원 도구 확인
 3. **Tool Registration** — 동적으로 지원 도구만 등록
-4. **Server Run** — `mcp.run()` (stdio 선택) → Claude Code 연결 대기
+4. **Server Run** — `mcp.run()` (stdio 선택) → MCP 클라이언트 연결 대기
 
 ---
 
@@ -221,7 +206,7 @@ Claude Code (stdio)
 
 | 변수 | 필수 | 설명 |
 |------|------|------|
-| `JIPHYEONJEON_TOKEN` | Yes | JWT Bearer token (from `POST /api/auth/login`) |
+| `JIPHYEONJEON_TOKEN` | 계정 모드 직접 실행 시 | 기존 환경변수 방식의 JWT. 설치 시 설정돼 있으면 로그인 입력 생략 |
 | `JIPHYEONJEON_BASE_URL` | No | 집현전 FastAPI 주소 (기본: `https://jiphyeonjeon.kr`, 자체 호스팅 개발자만 `http://localhost:8000`) |
 | `JIPHYEONJEON_TIMEOUT` | No | 요청 타임아웃 초 (기본: `30.0`, 검색은 90 권장) |
 | `JIPHYEONJEON_VERIFY_SSL` | No | TLS 인증서 검증 (기본: `true`, 로컬 자체 서명만 false) |
@@ -322,7 +307,7 @@ src/jiphyeonjeon_mcp/
     blog.py              check_blog_draft, create_blog_draft, update_blog_draft
   resources/           (planned) jh:// URI resource handlers
 
-skills/                Claude Code skill files (trigger patterns + flows)
+skills/                Codex and Claude Code skill sources
   jh-setup.md          Auto-install orchestrator
   jh-review-paper.md   Deep review workflow
   jh-build-curriculum.md
@@ -331,7 +316,9 @@ skills/                Claude Code skill files (trigger patterns + flows)
   jh-draft-blog.md     Blog post generator
 
 scripts/               CLI helpers
-  setup.sh             One-shot install (credentials → JWT → MCP register → skills copy)
+  setup.sh             Sync the checkout and launch the client installer
+  setup_client.py      Select client and register stdio in account or offline mode
+  install-skills.sh    Install the selected client’s skill files
   smoke_stdio.py       Smoke test (stdio transport)
   e2e_live.py          End-to-end test vs live 집현전 backend
   check_openapi_contract.py  Semantic upstream REST contract gate
@@ -363,8 +350,7 @@ CLAUDE.md             Developer guidelines (stdio constraints, auth, local dev l
 uv run pytest tests/unit/ -v
 ```
 
-96개 테스트가 auth, client lifecycle, capability, validators, strict tool schema,
-REST/OpenAPI contract, 블로그 preflight/update를 커버합니다.
+설치 대상 분리, 오프라인 동작, 계정 파일 권한, 도구 스키마 및 API 계약을 검사합니다. [로컬 통합 검증](./docs/research-decision-validation.md)에서 `JH_TEST_CODEX=1`을 추가하면 임시 홈의 Codex 앱 서버로 두 모드를 검사합니다.
 
 OpenAPI 계약 fixture만 별도로 검증하려면:
 
@@ -396,12 +382,12 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 
 ## Security Notes
 
-- **JWT는 환경변수로만** — 명령어 인자·설정 파일에 노출 금지
+- **계정 정보** — 설치 시 토큰과 서버 주소를 `~/.config/jiphyeonjeon-mcp/` 아래 클라이언트별 사용자 전용 파일(0600)에 평문으로 저장합니다. 클라이언트 설정에는 파일 경로만 전달합니다. 오프라인 설치는 계정 파일을 읽거나 만들지 않습니다. 기존에 만든 계정 파일은 모드를 전환해도 남습니다.
 - **SecretStr** — 토큰은 로그/traceback에서 자동 마스킹
 - **24시간 만료** — 집현전에서 JWT 발급 시 default 만료 시간, 필요 시 연장 가능
 - **Path traversal defense** — 모든 `{id}` URL 파라미터는 정규식 검증
 - **Prompt-injection framing** — 백엔드 에러는 사용자 메시지 컨테이닝으로 격리
-- **stdout 보호** — 모든 로그는 stderr로, stdout은 JSON-RPC만 → Claude와의 통신 안전 보장
+- **stdout 보호** — 모든 로그는 stderr로, stdout은 JSON-RPC만 → MCP 클라이언트와 통신
 
 ---
 

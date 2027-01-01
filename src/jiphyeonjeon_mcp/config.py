@@ -6,7 +6,11 @@ The token is wrapped in ``SecretStr`` so it never appears in ``repr``/logs.
 
 from __future__ import annotations
 
+import json
+import os
+import stat
 import sys
+from pathlib import Path
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -71,18 +75,34 @@ class Settings(BaseSettings):
         return self.base_url.rstrip("/")
 
 
-def load_settings() -> Settings:
-    """Load settings, printing a clear fatal error to stderr on failure.
+class _InstalledSettings(Settings):
+    # MCP clients can launch the server from any project directory.
+    model_config = SettingsConfigDict(env_file=None)
 
-    Exits with status 1 if required env vars are missing — this surfaces cleanly
-    in MCP host logs (Claude Code writes server stderr to its own log).
-    """
+
+def load_settings(profile: Path | None = None) -> Settings:
+    """Use either an installed profile or the original environment-based configuration."""
     try:
+        if profile:
+            with profile.open(encoding="utf-8") as f:
+                info = os.fstat(f.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
+                    raise ValueError("Account file must be private")
+                data = json.load(f)
+            if not isinstance(data["token"], str) or not data["token"].strip():
+                raise ValueError("Missing token")
+            return _InstalledSettings(
+                token=SecretStr(data["token"]),
+                base_url=data["base_url"],
+                timeout=data["timeout"],
+            )
         return Settings()  # type: ignore[call-arg]
-    except Exception as exc:
-        print(f"FATAL: jiphyeonjeon-mcp configuration error: {exc}", file=sys.stderr)
-        print(
-            "  Set JIPHYEONJEON_TOKEN (required) and optionally JIPHYEONJEON_BASE_URL.",
-            file=sys.stderr,
+    except (OSError, ValueError, KeyError, TypeError):
+        # Validation errors may include input values, including a token.
+        message = (
+            "Check the account file, its permissions (0600), or rerun scripts/setup.sh."
+            if profile
+            else "Check JIPHYEONJEON_TOKEN and server settings or use --offline."
         )
-        sys.exit(1)
+        print(f"FATAL: jiphyeonjeon-mcp configuration error. {message}", file=sys.stderr)
+        raise SystemExit(1) from None

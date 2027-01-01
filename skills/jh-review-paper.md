@@ -8,8 +8,8 @@ description: 집현전으로 논문을 딥리뷰하고 핵심 지표와 기준 �
 집현전 MCP 서버를 이용한 논문 딥리뷰 플로우.
 
 ## 사전 조건
-- `jiphyeonjeon` MCP 서버가 Claude Code에 등록돼 있어야 한다.
-- `JIPHYEONJEON_TOKEN` 이 유효해야 한다 (24h 만료 시 재발급 안내).
+- `jiphyeonjeon` MCP 서버가 Codex 또는 Claude Code에 계정 모드로 등록돼 있어야 한다.
+- `start_review`가 없으면 오프라인 모드인지 확인하고 `/jh:setup`으로 로그인을 안내한다.
 
 ## 실행 순서
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Register the stdio server and install skills for Codex, Claude Code or both.
+  Existing environment-based starts and the default Claude setup remain supported.
+- Use `--offline` for bundled review search and comparisons without a login or API calls.
+- Keep installed account tokens out of client command lines and project configuration.
+  The installer stores them in private per-client files under `~/.config/jiphyeonjeon-mcp`.
+
 ## v0.1.10 — 2026-12-31
 
 - Find line-addressed editorial excerpts for all 261 reviews, including 55 without
