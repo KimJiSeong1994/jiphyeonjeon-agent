@@ -399,6 +399,10 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 
 ## Roadmap
 
+### v0.1.11
+- [연구 근거표](./docs/research-workspace.md)에서 선택한 자료를 조회하고, 근거와 판단을 저장할 수 있다. 기본 조회에서는 개인 측정값과 실험 이력을 제외한다.
+- Codex와 Claude Code에서 같은 프로젝트를 사용할 수 있다. 오프라인에서는 공개 리뷰 검색과 수치 비교를 지원한다.
+
 ### v0.1.10
 - 공개 리뷰 261편에서 연구 질문, 방법, 평가, 한계에 관한 해설을 찾고 원문 대조가 필요한 리뷰를 작업별로 조회한다.
 - [대조 범위](./docs/review-evidence-coverage.md)는 32편, 971개 셀이다. 한 칸에 두 지표가 있으면 [비교할 지표](./docs/research-decisions.md)를 지정한다.
