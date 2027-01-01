@@ -289,33 +289,17 @@ class _Hypothesis(_Aggregate):
     falsifier: str
 
 
-class _Result(_Aggregate):
-    count: int = Field(ge=2, le=100)
-    baseline_correct: _Count
-    candidate_correct: _Count
+class _Paired(_Aggregate):
     wins: _Count
     losses: _Count
-    both_correct: _Count
-    both_wrong: _Count
     delta_pp: float
     ci_low_pp: float
     ci_high_pp: float
     p_value: float
-    confidence_method: str
-    baseline_p95_ms: float = Field(gt=0)
-    candidate_p95_ms: float = Field(ge=0)
-    latency_change_pct: float
-    verdict: Literal["supported", "missed", "inconclusive"]
-    reasons: list[str]
-    hypothesis: _Hypothesis
-    audit: _Audit | None = None
 
-    def check(self, program: _Retrieval) -> None:
-        n = self.count
+    def check_pairs(self, n: int, baseline: int, candidate: int) -> None:
         changed = self.wins + self.losses
-        _check(changed + self.both_correct + self.both_wrong == n)
-        _check(self.both_correct + self.wins == self.candidate_correct)
-        _check(self.both_correct + self.losses == self.baseline_correct)
+        _check(0 <= baseline - self.losses == candidate - self.wins <= n - changed)
         change = 100 * (self.wins - self.losses)
         _check(math.isclose(self.delta_pp, change / n))
         _check(-100 <= self.ci_low_pp <= self.delta_pp <= self.ci_high_pp <= 100)
@@ -326,6 +310,100 @@ class _Result(_Aggregate):
         # Paired exact McNemar under a fair binomial null, using at most 100 pairs.
         tail = sum(math.comb(changed, i) for i in range(min(self.wins, self.losses) + 1))
         _check(math.isclose(self.p_value, min(1.0, 2 * tail / 2**changed)))
+
+
+class _Ranking(_Aggregate):
+    depth: int = Field(ge=5, le=10)
+    top1: _Count
+    top5: _Count
+    topk: _Count
+    any1: _Count
+    any5: _Count
+    anyk: _Count
+    mrr: float = Field(ge=0, le=1)
+
+    def check(self, n: int, depth: int, multiple: int) -> None:
+        _check(self.depth == depth)
+        _check(self.top1 <= self.top5 <= self.topk <= n)
+        _check(self.any1 <= self.any5 <= self.anyk <= n)
+        # Each increase needs new questions with extra labels. A question drops
+        # out of the gap for good once its primary target enters the cutoff.
+        previous_gap = required_labels = 0
+        for primary, any_hit in (
+            (self.top1, self.any1),
+            (self.top5, self.any5),
+            (self.topk, self.anyk),
+        ):
+            gap = any_hit - primary
+            _check(gap >= 0)
+            required_labels += max(0, gap - previous_gap)
+            previous_gap = gap
+        _check(required_labels <= multiple)
+        if depth == 5:
+            _check(self.top5 == self.topk and self.any5 == self.anyk)
+        # Target ranks are private. Bound MRR using the counts at ranks 2–5 and 6–k.
+        middle, late = self.top5 - self.top1, self.topk - self.top5
+        low = self.top1 + middle / 5 + late / depth
+        high = self.top1 + middle / 2 + late / 6
+        _check(low - 1e-9 <= n * self.mrr <= high + 1e-9)
+        units = n * self.mrr * math.lcm(*range(1, depth + 1))
+        _check(abs(units - round(units)) <= 1e-7)
+
+
+class _Paths(_Aggregate):
+    lexical: _Ranking
+    incumbent5: _Ranking
+    incumbent: _Ranking
+    hybrid: _Ranking
+
+
+class _Discovery(_Aggregate):
+    k: int = Field(ge=5, le=10)
+    judged_multiple: _Count
+    paths: _Paths
+    paired: _Paired
+
+    def check(self, result: _Result, audit: _Audit) -> None:
+        n, paths = result.count, self.paths
+        for path in (paths.lexical, paths.incumbent, paths.hybrid):
+            path.check(n, self.k, self.judged_multiple)
+        paths.incumbent5.check(n, 5, self.judged_multiple)
+        if self.k == 5:
+            _check(paths.incumbent5 == paths.incumbent)
+        _check(paths.lexical.top1 == result.baseline_correct)
+        _check(paths.lexical.topk + audit.lexical_misses == n)
+        _check(paths.lexical.anyk + audit.baseline_abstentions <= n)
+        _check(paths.hybrid.top1 == result.candidate_correct)
+        _check(paths.hybrid.topk == audit.retrieved)
+        _check(paths.hybrid.anyk + audit.candidate_abstentions <= n)
+        _check(result.wins + result.losses <= audit.reranked)
+        _check(self.paired.wins + self.paired.losses <= audit.eligible)
+        self.paired.check_pairs(n, paths.incumbent5.top1, paths.hybrid.top1)
+
+
+class _Result(_Paired):
+    count: int = Field(ge=2, le=100)
+    baseline_correct: _Count
+    candidate_correct: _Count
+    both_correct: _Count
+    both_wrong: _Count
+    confidence_method: str
+    baseline_p95_ms: float = Field(gt=0)
+    candidate_p95_ms: float = Field(ge=0)
+    latency_change_pct: float
+    verdict: Literal["supported", "missed", "inconclusive"]
+    reasons: list[str]
+    hypothesis: _Hypothesis
+    audit: _Audit | None = None
+    discovery: _Discovery | None = None
+
+    def check(self, program: _Retrieval) -> None:
+        n = self.count
+        changed = self.wins + self.losses
+        _check(changed + self.both_correct + self.both_wrong == n)
+        _check(self.both_correct + self.wins == self.candidate_correct)
+        self.check_pairs(n, self.baseline_correct, self.candidate_correct)
+        change = 100 * (self.wins - self.losses)
         ratio = (
             Fraction(str(self.candidate_p95_ms)) / Fraction(str(self.baseline_p95_ms)) - 1
         ) * 100
@@ -360,7 +438,7 @@ class _Result(_Aggregate):
 
 class _Retrieval(_Aggregate):
     title: str
-    mode: Literal["tfidf", "minilm", "embedding", "e5"]
+    mode: Literal["tfidf", "minilm", "embedding", "e5", "hybrid"]
     case_review: bool = False
     top_k: _Count
     threshold: _Limit
@@ -398,6 +476,7 @@ class _Measurement(_Aggregate):
     baseline: str
     documents: _Count
     questions: _Count
+    judged_multiple: _Count | None = None
     routed: _Count
     budget: _Budget
     corpus_sha256: _Hash
@@ -417,6 +496,12 @@ class _Measurement(_Aggregate):
         _check((self.result is not None) == (status == "completed"))
         _check(not self.recorded or status == "completed")
         _check(0 < self.routed <= self.questions <= 100)
+        hybrid = self.program.mode == "hybrid"
+        _check(hybrid == (self.protocol == "paired-top1-v3"))
+        _check(hybrid == (self.judged_multiple is not None))
+        if self.judged_multiple is not None:
+            _check(self.judged_multiple <= self.questions)
+            _check(5 <= self.program.top_k <= min(10, self.documents))
         _check(self.completed_pairs <= self.questions)
         _check(self.usage.calls <= self.budget.max_calls)
         pending = self.usage.pending or _Pending(tokens=0, cost_microusd=0)
@@ -434,6 +519,14 @@ class _Measurement(_Aggregate):
             _check(self.result.count == self.completed_pairs == self.questions)
             _check(self.usage.pending is None)
             self.result.check(self.program)
+            discovery = self.result.discovery
+            _check(hybrid == (discovery is not None))
+            if discovery:
+                _check(discovery.k == self.program.top_k)
+                _check(discovery.judged_multiple == self.judged_multiple)
+                if self.result.audit is None:
+                    raise ValueError("missing ranking audit")
+                discovery.check(self.result, self.result.audit)
             if self.result.audit:
                 _check(self.result.audit.eligible == self.routed)
                 _check(self.result.audit.distinct_targets <= self.documents)

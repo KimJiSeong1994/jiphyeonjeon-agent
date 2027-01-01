@@ -135,11 +135,15 @@ make install-skills CLIENT=both   # 두 클라이언트
 
 ### 연구 근거표
 
+서버가 `research_discovery`를 제공하고 사용자가 의미 검색을 요청하면 `query_project_evidence`에 `semantic=true`를 지정할 수 있습니다. 선택한 자료 1~4건에서 근거를 찾고 실제 검색 방식과 단어 검색으로 전환한 사유를 알려 줍니다. 기본값은 단어 검색입니다.
+
 서버가 `research_projects`, `project_evidence`, `research_agent`를 모두 지원하면 실험 제안 도구 2개를 추가로 등록합니다. 저장한 두 근거의 키와 근거표 리비전으로 초안을 만듭니다. 승인과 기각은 웹에서 진행합니다. 제안 과정에서 MCP가 외부 모델에 자료를 전송하거나 기존 측정값을 수정하지 않습니다.
 
 위 세 기능과 `research_search`를 지원하는 서버에서는 `get_project_experiments`로 실험 진행 상태를 확인할 수 있습니다. 후보별 결과와 확인 평가를 요청할 때만 상세 조회를 사용합니다. 파일 등록, 실행 승인과 중지는 웹에서 진행합니다.
 
 반복 실험 기능과 `research_validation`을 지원하면 `get_project_benchmarks`로 검색 실측 상태를 확인할 수 있습니다. 사용자가 결과를 요청했을 때만 상세 조회를 사용합니다. 외부 전송·비용 승인과 실행 제어는 웹에서 진행합니다.
+
+통합 검색 실측에서는 BM25+ 대비 지정 정답 1위 정확도를 주 지표로 사용합니다. [순위별 진단과 기존 E5 재정렬 비교](./docs/research-workspace.md#검색-실측-조회)는 보조 결과로 구분합니다.
 
 서버가 프로젝트·근거표·연구 제안과 `research_logic`을 지원하면 [논증 검사](./docs/research-workspace.md#논증-검사)를 사용할 수 있습니다. 명시한 전제가 결론을 보장하는지 검사하고 반례를 보여 줍니다. 서버가 Lean을 실행해 확인한 경우에만 `lean_status=verified`가 표시됩니다. 실험의 재현성이나 전제의 사실성은 따로 확인합니다.
 
