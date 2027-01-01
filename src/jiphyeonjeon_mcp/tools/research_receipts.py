@@ -357,11 +357,37 @@ class _Paths(_Aggregate):
     hybrid: _Ranking
 
 
+class _NearTies(_Aggregate):
+    version: Literal["ko-bigram-v1"]
+    swaps: _Count
+    wins: _Count
+    losses: _Count
+    top1: _Count
+
+    def check(self, n: int, path: _Ranking, audit: _Audit) -> None:
+        _check(self.wins + self.losses <= self.swaps <= audit.reranked)
+        _check(self.losses <= path.top1)
+        _check(self.top1 == path.top1 + self.wins - self.losses)
+        # Swapping the first two promotes every swapped second-place target.
+        # A wrong-to-wrong swap requires a nonempty ranking with neither target.
+        unchanged_wrong = self.swaps - self.wins - self.losses
+        middle = path.top5 - path.top1
+        available = n - path.top1 - audit.candidate_abstentions - unchanged_wrong
+        max_second = min(middle, available)
+        _check(self.wins <= max_second)
+        # The archived MRR bounds how many of the private ranks can actually be 2.
+        late = path.topk - path.top5
+        low = path.top1 + self.wins / 2 + (middle - self.wins) / 5 + late / path.depth
+        high = path.top1 + max_second / 2 + (middle - max_second) / 3 + late / 6
+        _check(low - 1e-9 <= n * path.mrr <= high + 1e-9)
+
+
 class _Discovery(_Aggregate):
     k: int = Field(ge=5, le=10)
     judged_multiple: _Count
     paths: _Paths
     paired: _Paired
+    near_ties: _NearTies | None = None
 
     def check(self, result: _Result, audit: _Audit) -> None:
         n, paths = result.count, self.paths
@@ -379,6 +405,8 @@ class _Discovery(_Aggregate):
         _check(result.wins + result.losses <= audit.reranked)
         _check(self.paired.wins + self.paired.losses <= audit.eligible)
         self.paired.check_pairs(n, paths.incumbent5.top1, paths.hybrid.top1)
+        if self.near_ties is not None:
+            self.near_ties.check(n, paths.hybrid, audit)
 
 
 class _Result(_Paired):

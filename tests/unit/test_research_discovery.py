@@ -187,3 +187,70 @@ async def test_hybrid_rejects_incoherent_rankings_and_secondary_comparison(key, 
     respond(d)
     with pytest.raises(ToolError):
         await build(VALIDATION).call_tool(BENCHMARK, DETAIL)
+
+
+def near_ties(rank=2):
+    """Eleven first-place targets, one target at the given rank, one promotion."""
+    d = hybrid()
+    result = d["result"]
+    diag = result["discovery"]
+    bound = 100 * (1 - 0.0125 ** (1 / 12))
+    for paired in (result, diag["paired"]):
+        paired.update(wins=0, delta_pp=0, ci_low_pp=-bound, ci_high_pp=bound)
+    result.update(candidate_correct=11, both_wrong=1)
+    result["audit"].update(
+        within_shortlist_misses=1, by_outcome=dict(both=11, win=0, loss=0, neither=1)
+    )
+    diag["paths"]["hybrid"].update(top1=11, mrr=(11 + 1 / rank) / 12)
+    diag["near_ties"] = dict(version="ko-bigram-v1", swaps=1, wins=1, losses=0, top1=12)
+    return d
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("rank", "swaps", "wins", "losses"), [(2, 1, 1, 0), (2, 0, 0, 0), (2, 2, 1, 1), (3, 2, 0, 1)]
+)
+async def test_near_ties_are_optional_aggregate_only_and_do_not_change_primary_results(
+    rank, swaps, wins, losses
+):
+    expected = near_ties(rank)
+    expected["result"]["discovery"]["near_ties"].update(
+        swaps=swaps, wins=wins, losses=losses, top1=11 + wins - losses
+    )
+    raw = copy.deepcopy(expected)
+    raw["result"]["discovery"]["near_ties"].update(
+        queries=["private"], ranks=[1, 2], source="private"
+    )
+    respond(raw)
+    server = build(VALIDATION)
+    assert "details" not in (await server.call_tool(BENCHMARK, PROJECT))[1]["benchmarks"][0]
+    actual = (await server.call_tool(BENCHMARK, DETAIL))[1]["benchmarks"][0]["details"]
+    assert actual == expected
+    assert "private" not in json.dumps(actual["result"]["discovery"]["near_ties"])
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("rank", "patch"),
+    [
+        (2, {"version": "private"}),
+        (2, {"wins": True}),
+        (2, {"swaps": "1"}),
+        (2, {"losses": -1}),
+        (2, {"top1": 11}),
+        (2, {"top1": 13, "wins": 2, "swaps": 2}),
+        (2, {"swaps": 0}),
+        (2, {"losses": 1, "top1": 11}),
+        (2, {"swaps": 9, "wins": 1, "losses": 8, "top1": 4}),
+        (2, {"swaps": 2}),
+        (2, {"wins": 0, "top1": 11}),  # The only incorrect target is second.
+        (3, {}),  # A third-place target cannot be promoted by swapping first and second.
+    ],
+)
+async def test_near_ties_reject_impossible_transitions_and_invalid_types(rank, patch):
+    d = near_ties(rank)
+    d["result"]["discovery"]["near_ties"].update(**patch)
+    respond(d)
+    with pytest.raises(ToolError) as exc:
+        await build(VALIDATION).call_tool(BENCHMARK, DETAIL)
+    assert "private" not in str(exc.value)
