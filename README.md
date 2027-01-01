@@ -24,7 +24,7 @@ The project takes its name from the Hall of Worthies, a royal research institute
 - **로그인 없이 근거 비교** — 공개 리뷰 261편을 기기에서 검색하고, 실험 조건과 지표가 같은 수치를 비교합니다. 기본 비교에는 원문과 대조한 셀만 사용합니다.
 - **로그인 후 논문 검색과 딥리뷰** — arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean에서 논문을 찾고, 관심 논문을 북마크하거나 인용 관계와 학습 순서를 살펴볼 수 있습니다.
 
-Codex와 Claude Code에서 같은 스킬 9개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 27개를 사용할 수 있습니다.
+Codex와 Claude Code에서 같은 스킬 9개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 29개를 사용할 수 있습니다.
 
 > 집현전에서 GFM-RAG와 ColBERTv2의 HotpotQA 검색 결과를 비교해 줘. 상위 2개와 5개에서 재현율 차이가 어떻게 달라져?
 
@@ -53,7 +53,7 @@ cd ~/jiphyeonjeon-agent
 | 두 클라이언트에 같은 계정으로 설치 | `bash scripts/setup.sh --client both` |
 
 - **오프라인 모드**는 설치 후 네트워크 연결 없이 `search_review_knowledge`와 `compare_papers`를 사용합니다. 리뷰 261편에서 공개 해설과 대조된 표를 찾을 수 있습니다. 개인 리뷰 세션은 사용할 수 없습니다. `--offline`은 Claude Code와 두 클라이언트 동시 설치에도 쓸 수 있습니다. 최초 설치에서는 uv가 필요한 패키지를 내려받을 수 있습니다.
-- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 27개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
+- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 29개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
 - 설치 명령은 현재 저장소의 Python 실행 파일을 등록합니다. 저장소를 이동했을 때도 다시 설치하세요. 별도 `CODEX_HOME`을 사용하는 앱은 터미널과 설정 위치가 다를 수 있습니다. 해당 프로필에서 설치하고 확인하세요.
 
 ### Codex에서 확인하기
@@ -77,11 +77,15 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 
 ## Features
 
-### Tools (최대 27개)
+### Tools (최대 29개)
+
+[Graph Agentic RAG 사용법과 검증 결과](docs/graph-agentic-rag.md)에서 공개 논문 심층 탐색과 KCI 인용 추적, 공개 리뷰의 같은 표 기준선 재조회 방법을 확인할 수 있습니다. 온라인 탐색 도구 두 개는 서버가 `graph_agentic`을 제공할 때만 표시됩니다.
 
 | Tool | What it does | 집현전 엔드포인트 |
 |------|------------|-------------------|
 | `search_papers` | 키워드로 논문 검색 (6개 소스) | `POST /api/search` |
+| `search_graph_papers` | 공개 질문을 바탕으로 검색·그래프 탐색을 선택하고 초록 발췌 반환 | `POST /api/deep-search` |
+| `trace_kci_citations` | 국내 논문의 선행·후속 인용 경로와 일치하는 제목·초록 확인 | `POST /api/search/kci-citations` |
 | `get_paper` | 단일 논문 메타데이터 조회 | `GET /api/papers/{id}` |
 | `start_review` | 논문 딥리뷰 시작 (비동기 → session_id) | `POST /api/deep-review` |
 | `get_review_status` | 리뷰 진행 상태 폴링 | `GET /api/deep-review/status/{id}` |
@@ -415,6 +419,9 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 ---
 
 ## Roadmap
+
+### v0.1.13
+- 공개 질문으로 논문을 탐색하고 초록 발췌와 KCI 인용 경로를 확인합니다. 비교를 보류한 경우 같은 표의 검증된 기준선을 다시 찾을 수 있습니다.
 
 ### v0.1.12
 - [연구 근거표](./docs/research-workspace.md)에서 실험 제안과 결과를 검토하고 가설의 논증을 확인한다. 지원 서버의 계정 모드에서 최대 27개 도구를 사용한다.

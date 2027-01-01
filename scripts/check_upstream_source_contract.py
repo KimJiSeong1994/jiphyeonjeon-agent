@@ -76,6 +76,13 @@ OPERATIONS: tuple[SourceOperation, ...] = (
 )
 
 
+GRAPH_OPERATIONS = (
+    SourceOperation(
+        "routers/search.py", "router", "post", "/search/kci-citations", "KciCitationRequest"
+    ),
+    SourceOperation("routers/search.py", "router", "post", "/deep-search", "DeepSearchRequest"),
+)
+
 WORKSPACE_OPERATIONS = (
     SourceOperation("routers/project_workspace.py", "router", "get", ""),
     SourceOperation("routers/project_workspace.py", "router", "put", "", "Notebook"),
@@ -214,6 +221,8 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
     trees: dict[str, ast.Module] = {}
 
     operations = OPERATIONS
+    if (root / "app/SearchAgent/graph_research.py").is_file():
+        operations += GRAPH_OPERATIONS
     # Servers predating project_evidence legitimately have no workspace router.
     if (root / "routers/project_workspace.py").is_file():
         operations += WORKSPACE_OPERATIONS

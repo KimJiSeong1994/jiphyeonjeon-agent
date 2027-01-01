@@ -1,0 +1,113 @@
+{
+  "arms": {
+    "adaptive_doi": {
+      "cases": 1000,
+      "citing": 500,
+      "direct": 845,
+      "examined": 2570,
+      "found": 541,
+      "indirect": 146,
+      "keyword": 500,
+      "pool_truncated": 0,
+      "screened_keys": 22,
+      "second_hops": 531,
+      "year_conflicts": 3
+    },
+    "adaptive_doi_title": {
+      "cases": 1000,
+      "citing": 500,
+      "direct": 1064,
+      "examined": 3441,
+      "found": 689,
+      "indirect": 218,
+      "keyword": 500,
+      "pool_truncated": 0,
+      "screened_keys": 62,
+      "second_hops": 690,
+      "year_conflicts": 3
+    },
+    "fixed_doi": {
+      "cases": 1000,
+      "citing": 500,
+      "direct": 845,
+      "examined": 3093,
+      "found": 541,
+      "indirect": 146,
+      "keyword": 500,
+      "pool_truncated": 0,
+      "screened_keys": 22,
+      "second_hops": 772,
+      "year_conflicts": 5
+    },
+    "fixed_doi_title": {
+      "cases": 1000,
+      "citing": 500,
+      "direct": 1064,
+      "examined": 4090,
+      "found": 689,
+      "indirect": 218,
+      "keyword": 500,
+      "pool_truncated": 0,
+      "screened_keys": 62,
+      "second_hops": 994,
+      "year_conflicts": 5
+    }
+  },
+  "dense_direct": {
+    "answerable": 772,
+    "legacy": {
+      "matched_links": 2789,
+      "missed_questions": 46,
+      "missing_within_limit": 514,
+      "pool_truncated": 0,
+      "screened_keys": 0,
+      "verified_candidates": 15000
+    },
+    "local_retrieval_ms": {
+      "legacy": {
+        "p50": 0.6276,
+        "p95": 0.7445
+      },
+      "prioritized": {
+        "p50": 0.8244,
+        "p95": 1.1495
+      }
+    },
+    "losses": 0,
+    "matching_links": 5732,
+    "prioritized": {
+      "matched_links": 3298,
+      "missed_questions": 0,
+      "missing_within_limit": 5,
+      "pool_truncated": 22,
+      "screened_keys": 22919,
+      "verified_candidates": 15000
+    },
+    "samples": 1000,
+    "scope": "doi_direct_lexical_matches_only",
+    "ties": 707,
+    "wins": 293
+  },
+  "local_retrieval_ms": {
+    "adaptive_doi": {
+      "p50": 0.3183,
+      "p95": 0.6588
+    },
+    "adaptive_doi_title": {
+      "p50": 0.3392,
+      "p95": 0.6947
+    },
+    "fixed_doi": {
+      "p50": 0.3283,
+      "p95": 0.6747
+    },
+    "fixed_doi_title": {
+      "p50": 0.3554,
+      "p95": 0.7007
+    }
+  },
+  "passed": true,
+  "samples": 1000,
+  "scope": "local_index_structure_only",
+  "violations": {}
+}

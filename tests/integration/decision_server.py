@@ -84,6 +84,10 @@ def serve() -> None:
         raise RuntimeError("Fixture persistence failed")
     # Do not start optional model downloads or scheduled crawlers in this isolated test.
     api_server._initialize_account_authority()
+    if os.getenv("JH_GRAPH_AGENTIC_RAG") == "1":
+        from graph_fixture import install
+
+        install(Path.cwd() / "data")
     if os.getenv("JH_TEST_BROWSER") == "1":
         from fastapi.responses import FileResponse
         from fastapi.staticfiles import StaticFiles

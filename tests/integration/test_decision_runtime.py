@@ -737,7 +737,7 @@ async def _exercise(tmp_path, port, sid, password, python):
 
 
 @pytest.fixture
-def local_backend(tmp_path):
+def local_backend(tmp_path, request):
     backend = Path(BACKEND).resolve()
     python = Path(os.environ.get("JH_BACKEND_PYTHON", backend / ".venv/bin/python")).absolute()
     if "JH_TEST_WHEEL" in os.environ:
@@ -757,6 +757,8 @@ def local_backend(tmp_path):
     }
     if binary := os.getenv("JH_TEST_LEAN_BIN"):
         env["RESEARCH_LEAN_BIN"] = binary
+    if getattr(request, "param", None) == "graph":
+        env["JH_GRAPH_AGENTIC_RAG"] = "1"
     with (tmp_path / "server.log").open("w") as log:
         proc = subprocess.Popen(
             [str(python), "-B", str(Path(__file__).with_name("decision_server.py"))],
