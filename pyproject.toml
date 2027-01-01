@@ -1,7 +1,7 @@
 [project]
 name = "jiphyeonjeon-mcp"
 version = "0.1.10"
-description = "MCP server exposing 집현전 (PaperReviewAgent) as Claude agent/skill tools"
+description = "MCP server exposing 집현전 (PaperReviewAgent) as tools for Codex and Claude Code"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -9,7 +9,7 @@ authors = [
     { name = "Jiseong (KimJiSeong1994)" }
 ]
 requires-python = ">=3.12"
-keywords = ["mcp", "claude", "paper-review", "jiphyeonjeon", "academic"]
+keywords = ["mcp", "codex", "claude", "paper-review", "jiphyeonjeon", "academic"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

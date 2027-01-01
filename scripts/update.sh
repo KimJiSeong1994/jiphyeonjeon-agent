@@ -7,11 +7,11 @@
 #   3. git fetch --tags origin
 #   4. git pull --ff-only origin main   (refuses non-fast-forward — RCE mitigation)
 #   5. uv sync (frozen lockfile when present)
-#   6. Reinstall skills via `make install-skills` or fallback copy
-#   7. Print the resolved version and ask the user to restart Claude Code
+#   6. Reinstall skills for the selected client(s)
+#   7. Print the resolved version and ask the user to restart the selected client
 #
 # Usage:
-#   bash scripts/update.sh                # standard update
+#   bash scripts/update.sh [--client claude|codex|both]
 #   bash scripts/update.sh --force        # ignore dirty worktree
 #   bash scripts/update.sh --dry-run      # report what would change, no mutations
 #
@@ -38,8 +38,17 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 FORCE=0
 DRY_RUN=0
-for arg in "$@"; do
+CLIENT=claude
+while [ "$#" -gt 0 ]; do
+  arg="$1"
+  shift
   case "$arg" in
+    --client)
+      case "${1:-}" in
+        claude|codex|both) CLIENT="$1"; shift ;;
+        *) echo "Expected --client claude, codex or both" >&2; exit 64 ;;
+      esac
+      ;;
     --force)   FORCE=1 ;;
     --dry-run) DRY_RUN=1 ;;
     -h|--help)
@@ -137,7 +146,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
   log "[dry-run] would: git fetch --tags origin"
   log "[dry-run] would: git pull --ff-only origin main"
   log "[dry-run] would: uv sync"
-  log "[dry-run] would: install skills"
+  log "[dry-run] would: install skills for $CLIENT"
   log "[dry-run] current HEAD=$CURRENT_HEAD branch=$CURRENT_BRANCH"
   exit 0
 fi
@@ -169,24 +178,10 @@ else
 fi
 
 # ── Step 6: reinstall skills ──────────────────────────────────────────
-log "reinstalling /jh:* skills into ~/.claude/skills"
-if make -n install-skills >/dev/null 2>&1; then
-  if ! make -s install-skills >/dev/null; then
-    err "make install-skills failed."
-    exit 3
-  fi
-else
-  warn "Makefile target install-skills not found — falling back to direct copy"
-  mkdir -p "$HOME/.claude/skills"
-  for f in "$REPO_ROOT"/skills/*.md; do
-    name="$(basename "$f" .md)"
-    target="$HOME/.claude/skills/$name"
-    mkdir -p "$target"
-    cp "$f" "$target/SKILL.md"
-  done
-fi
+log "reinstalling skills for $CLIENT"
+bash "$REPO_ROOT/scripts/install-skills.sh" "$CLIENT" || exit 3
 
 # ── Done ──────────────────────────────────────────────────────────────
 NEW_VERSION="$(_read_pyproject_field "$PYPROJECT" version)"
 NEW_HEAD="$(git rev-parse --short HEAD)"
-ok "jiphyeonjeon-agent updated to v${NEW_VERSION} (HEAD ${CURRENT_HEAD} → ${NEW_HEAD}). Restart Claude Code to apply."
+ok "jiphyeonjeon-agent updated to v${NEW_VERSION} (HEAD ${CURRENT_HEAD} → ${NEW_HEAD}). Restart the selected client(s) to apply."

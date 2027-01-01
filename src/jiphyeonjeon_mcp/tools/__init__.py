@@ -54,6 +54,13 @@ def register_all(
     return registered
 
 
+def register_offline(mcp: FastMCP) -> None:
+    from jiphyeonjeon_mcp.tools import decisions
+
+    names = decisions.register_evidence_tools(mcp, client_factory=None)
+    _forbid_unknown_tool_arguments(mcp, names)
+
+
 def _forbid_unknown_tool_arguments(mcp: FastMCP, names: list[str]) -> None:
     """Make FastMCP/Pydantic reject rather than discard undeclared arguments.
 

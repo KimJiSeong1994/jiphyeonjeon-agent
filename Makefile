@@ -7,7 +7,7 @@ help:
 	@echo "  make lint           - ruff check + format check"
 	@echo "  make typecheck      - mypy strict"
 	@echo "  make dev            - run server with MCP Inspector UI"
-	@echo "  make install-skills - copy skills/ into ~/.claude/skills/"
+	@echo "  make install-skills - install skills (CLIENT=claude, codex or both)"
 	@echo "  make clean          - remove caches"
 
 sync:
@@ -27,15 +27,9 @@ dev:
 	@test -n "$$JIPHYEONJEON_TOKEN" || (echo "Set JIPHYEONJEON_TOKEN first"; exit 1)
 	uv run mcp dev src/jiphyeonjeon_mcp/server.py
 
+CLIENT ?= claude
 install-skills:
-	@mkdir -p $$HOME/.claude/skills
-	@for f in skills/*.md; do \
-		name=$$(basename $$f .md); \
-		target=$$HOME/.claude/skills/$$name; \
-		mkdir -p $$target; \
-		cp $$f $$target/SKILL.md; \
-		echo "installed: $$target/SKILL.md"; \
-	done
+	bash scripts/install-skills.sh "$(CLIENT)"
 
 clean:
 	rm -rf .pytest_cache .ruff_cache .mypy_cache dist build

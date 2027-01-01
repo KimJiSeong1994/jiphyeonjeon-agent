@@ -69,3 +69,16 @@ Agent 단위 검사 195건, 본체 관련 검사 347건, 웹의 ReviewTab·Admin
 - [SpectRAG §5.2](https://arxiv.org/html/2610.36991v1)의 근거 귀속 방식이 다른 행과 수치가 일치하지 않는 열은 가정 모드에서도 계산하지 않는다. 보류 사유와 근거 링크를 반환한다.
 - 해설 검색은 선택한 종류의 문장·소제목과 제목·태그 등 문서 정보를 사용한다. 표나 다른 문단에만 있는 용어, 코드 블록과 다른 줄의 링크가 발췌 근거에 섞이는지 검사한다.
 - 대조 전 리뷰 174편을 작업별로 조회해 중복과 누락을 검사한다. 검색 결과에 대조 완료 등급을 부여하지 않는다.
+
+## Codex CLI와 실제 MCP 연동 검사
+
+위의 로컬 본체 환경과 Codex CLI가 준비된 상태에서 Agent 저장소 루트에서 실행한다.
+
+```bash
+JH_TEST_CODEX=1 \
+JH_TEST_BACKEND=../PaperReviewAgent-research-decisions \
+JH_BACKEND_PYTHON=../PaperReviewAgent/.venv/bin/python \
+.venv/bin/python -m pytest -s -q tests/integration/test_decision_runtime.py
+```
+
+검사에서는 임시 HOME과 CODEX_HOME을 사용한다. 실제 `codex mcp add`로 등록하고 `codex app-server`의 임시 스레드에서 도구를 호출한다. 모델에 메시지를 보내지 않는다. 오프라인 모드에서 GFM-RAG의 근거와 R@2 차이를 검사한 뒤 임시 집현전 계정으로 재등록한다. 계정 모드에서는 19개 도구와 계정 전용 PDF의 근거 위치를 확인한다. 검증에 사용한 CLI는 0.180.0이다. 이 검사의 앱 서버 인터페이스는 실험 기능이며 일반 MCP 등록에는 사용하지 않는다.

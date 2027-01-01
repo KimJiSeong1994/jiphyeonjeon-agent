@@ -237,6 +237,11 @@ def register(
 ) -> list[str]:
     if not capabilities.supports("deep_review"):
         return []
+    return register_evidence_tools(mcp, client_factory)
+
+
+def register_evidence_tools(mcp: FastMCP, client_factory: ClientFactory | None) -> list[str]:
+    """Allow offline use of the catalog without providing an HTTP client."""
 
     @mcp.tool(
         annotations=ToolAnnotations(
@@ -328,6 +333,8 @@ def register(
         sessions = {item.session_id for item in observations if item.session_id}
         cache = {}
         if sessions:
+            if client_factory is None:
+                raise ValueError("개인 리뷰 비교에는 집현전 로그인이 필요합니다.")
             async with await client_factory() as client:
                 for sid in sorted(sessions):
                     cache[sid] = await review_evidence(client, sid)
