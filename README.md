@@ -416,6 +416,11 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 
 ## Roadmap
 
+### v0.1.12
+- [연구 근거표](./docs/research-workspace.md)에서 실험 제안과 결과를 검토하고 가설의 논증을 확인한다. 지원 서버의 계정 모드에서 최대 27개 도구를 사용한다.
+- 선택한 근거의 의미 검색을 요청하고 통합 검색 실측에서 기존 경로와 근접 순위 실험을 구분한다.
+- [연구자 평가 준비](./docs/research-challenge.md)에 사용할 문항과 독립 검토 결과를 점검한다.
+
 ### v0.1.11
 - [연구 근거표](./docs/research-workspace.md)에서 선택한 자료를 조회하고, 근거와 판단을 저장할 수 있다. 기본 조회에서는 개인 측정값과 실험 이력을 제외한다.
 - Codex와 Claude Code에서 같은 프로젝트를 사용할 수 있다. 오프라인에서는 공개 리뷰 검색과 수치 비교를 지원한다.
