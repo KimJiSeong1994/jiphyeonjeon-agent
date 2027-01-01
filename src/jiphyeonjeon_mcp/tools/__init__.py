@@ -33,6 +33,7 @@ def register_all(
         papers,
         projects,
         research_agent,
+        research_runs,
         review,
         search,
         workspace,
@@ -52,6 +53,7 @@ def register_all(
         projects,
         workspace,
         research_agent,
+        research_runs,
     ):
         registered.extend(module.register(mcp, client_factory, capabilities))
     _forbid_unknown_tool_arguments(mcp, registered)

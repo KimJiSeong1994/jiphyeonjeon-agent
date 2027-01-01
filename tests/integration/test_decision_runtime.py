@@ -175,6 +175,7 @@ async def _exercise_catalog(client):
 
 WORKSPACE_TOOLS = {"get_project_workspace", "query_project_evidence", "save_project_evidence"}
 AGENT_TOOLS = {"get_project_proposals", "propose_project_experiment"}
+RUN_TOOLS = {"get_project_experiments"}
 
 
 async def _exercise_workspace(api, token, author, reader, pid, sid):
@@ -380,6 +381,58 @@ async def _exercise_proposals(api, token, author, reader, pid):
     print("PASS: source-bound proposal, isolated preview, private inventory and no automatic edits")
 
 
+async def _exercise_experiments(api, token, author, reader, pid):
+    """Create a draft via the web API, then verify both read scopes over real stdio."""
+    name = "get_project_experiments"
+    assert (await _call(author, name, project_id=pid)) == {"runs": []}
+    url = f"/api/me/research-projects/{pid}/workspace/agent/runs"
+    body = {
+        "revision": 0,
+        "reference": (
+            "query_id,dataset_version,split,question_type,reference\n"
+            "private-1,v1,explore,Null,NO_ANSWER\nprivate-2,v1,explore,Temporal,private-gold\n"
+            "private-3,v1,confirm,Null,NO_ANSWER\nprivate-4,v1,confirm,Temporal,private-gold\n"
+        ),
+        "predictions": (
+            "query_id,dataset_version,split,baseline,candidate,route_score,"
+            "baseline_ms,candidate_ms,router_ms\n"
+            "private-1,v1,explore,NO_ANSWER,wrong,0.1,100,90,1\n"
+            "private-2,v1,explore,wrong,private-gold,0.8,100,90,1\n"
+            "private-3,v1,confirm,NO_ANSWER,wrong,0.2,100,90,1\n"
+            "private-4,v1,confirm,wrong,private-gold,0.9,100,90,1\n"
+        ),
+        "program": {
+            "title": "private routing trial",
+            "baseline": "A",
+            "candidate": "B",
+            "model_version": "M1",
+            "router_version": "R1",
+            "thresholds": ["0.4", "0.7"],
+            "minimum_gain": "1",
+            "max_null_drop": "1",
+            "max_latency_increase": "10",
+            "max_candidates": 2,
+            "patience": 2,
+            "max_evaluations": 10,
+            "max_seconds": 120,
+            "strategy": "adaptive",
+        },
+    }
+    response = await api.post(url, headers={"Authorization": f"Bearer {token}"}, json=body)
+    response.raise_for_status()
+    draft = response.json()
+    assert draft["status"] == "draft"
+    metadata = await _call(author, name, project_id=pid)
+    assert metadata == {"runs": [{k: v for k, v in draft.items() if k != "details"}]}
+    detail = await _call(author, name, project_id=pid, include_details=True)
+    assert detail == {"runs": [draft]}
+    assert draft["details"]["program"]["title"] == body["program"]["title"]
+    assert "private-gold" not in json.dumps(detail) and "private-1" not in json.dumps(detail)
+    denied = await reader.call_tool(name, {"project_id": pid, "include_details": True})
+    assert denied.isError and body["program"]["title"] not in str(denied.content)
+    print("PASS: private experiment monitoring, explicit details and cross-account isolation")
+
+
 async def _exercise(tmp_path, port, sid, password, python):
     url = f"http://127.0.0.1:{port}"
     async with httpx.AsyncClient(
@@ -395,16 +448,18 @@ async def _exercise(tmp_path, port, sid, password, python):
         capabilities = set(version.json()["capabilities"])
         has_workspace = {"project_evidence", "research_projects"} <= capabilities
         has_agent = has_workspace and "research_agent" in capabilities
+        has_runs = has_agent and "research_search" in capabilities
         if os.getenv("JH_TEST_CODEX") == "1":
             from tests.integration.codex_runtime import exercise_codex
 
-            await exercise_codex(tmp_path, url, tokens[0], sid, has_workspace, has_agent)
+            await exercise_codex(tmp_path, url, tokens[0], sid, has_workspace, has_agent, has_runs)
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
             _stdio(tmp_path, url, tokens[1]) as reader,
         ):
             tools = {t.name for t in (await author.list_tools()).tools}
-            assert len(tools - WORKSPACE_TOOLS - AGENT_TOOLS) == 19
+            assert len(tools - WORKSPACE_TOOLS - AGENT_TOOLS - RUN_TOOLS) == 19
+            assert tools & RUN_TOOLS == (RUN_TOOLS if has_runs else set())
             assert tools & AGENT_TOOLS == (AGENT_TOOLS if has_agent else set())
             assert tools & WORKSPACE_TOOLS == (WORKSPACE_TOOLS if has_workspace else set())
             report = await _call(author, "get_review_report", session_id=sid)
@@ -473,6 +528,8 @@ async def _exercise(tmp_path, port, sid, password, python):
             )
             pid = created["id"]
             assert created["revision"] == 1
+            if has_runs:
+                await _exercise_experiments(api, tokens[0], author, reader, pid)
             if has_workspace:
                 await _exercise_workspace(api, tokens[0], author, reader, pid, sid)
             assert (await _call(reader, "get_research_project"))["projects"] == []

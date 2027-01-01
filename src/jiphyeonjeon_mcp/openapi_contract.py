@@ -136,6 +136,8 @@ RESEARCH_AGENT_OPERATIONS = (
     ),
 )
 
+RESEARCH_RUNS = OperationRequirement("get", _WORKSPACE + "/agent/runs")
+
 
 def _resolve_schema(document: dict[str, Any], schema: Any) -> dict[str, Any]:
     if not isinstance(schema, dict):
@@ -197,11 +199,14 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
     # Legacy servers omit project_evidence entirely. If a workspace is exposed,
     # it must support the complete read, select and revision-checked write flow.
     operations = REQUIRED_OPERATIONS
-    has_agent = any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
+    has_runs = RESEARCH_RUNS.path in paths
+    has_agent = has_runs or any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
     if has_agent or any(req.path in paths for req in WORKSPACE_OPERATIONS):
         operations += WORKSPACE_OPERATIONS
     if has_agent:
         operations += RESEARCH_AGENT_OPERATIONS
+    if has_runs:
+        operations += (RESEARCH_RUNS,)
 
     for requirement in operations:
         path_item = paths.get(requirement.path)
