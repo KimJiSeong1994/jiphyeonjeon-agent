@@ -423,6 +423,11 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 
 ## Roadmap
 
+### v0.1.14
+- [연구 에이전트](./docs/research-workspace.md)로 프로젝트 근거 검색과 수치 비교, 실험 설계 검토와 실측 기준 검산을 한 흐름으로 연결한다.
+- 지원 서버에서 `plan_project_research`가 등록된다. 기본 응답은 상태와 다음 작업 중심이며 발췌와 측정값은 요청한 경우에만 조회한다.
+- 노트에 근거를 담거나 제안을 등록하고 적용할 때는 웹에서 각 작업을 직접 확인한다.
+
 ### v0.1.13
 - 공개 질문으로 논문을 탐색하고 초록 발췌와 KCI 인용 경로를 확인합니다. 비교를 보류한 경우 같은 표의 검증된 기준선을 다시 찾을 수 있습니다.
 
