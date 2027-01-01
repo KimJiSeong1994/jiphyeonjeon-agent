@@ -96,10 +96,14 @@ RESEARCH_RUNS_OPERATIONS = (SourceOperation("routers/research_runs.py", "router"
 RESEARCH_BENCHMARKS_OPERATIONS = (
     SourceOperation("routers/research_benchmarks.py", "router", "get", ""),
 )
+RESEARCH_WORKFLOW_OPERATIONS = (
+    SourceOperation("routers/research_workflow.py", "router", "post", "", "WorkflowRequest"),
+)
 RESEARCH_LOGIC_OPERATIONS = (
     SourceOperation("routers/research_logic.py", "router", "post", "/check", "ArgumentRequest"),
 )
 ME_ROUTERS = {
+    "routers/research_workflow.py": "research_workflow_router",
     "routers/research_logic.py": "research_logic_router",
     "routers/research_projects.py": "project_router",
     "routers/project_workspace.py": "workspace_router",
@@ -234,6 +238,8 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
         operations += RESEARCH_BENCHMARKS_OPERATIONS
     if (root / "routers/research_logic.py").is_file():
         operations += RESEARCH_LOGIC_OPERATIONS
+    if (root / "routers/research_workflow.py").is_file():
+        operations += RESEARCH_WORKFLOW_OPERATIONS
     for operation in operations:
         path = root / operation.file
         try:

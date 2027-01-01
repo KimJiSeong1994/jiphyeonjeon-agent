@@ -24,7 +24,7 @@ The project takes its name from the Hall of Worthies, a royal research institute
 - **로그인 없이 근거 비교** — 공개 리뷰 261편을 기기에서 검색하고, 실험 조건과 지표가 같은 수치를 비교합니다. 기본 비교에는 원문과 대조한 셀만 사용합니다.
 - **로그인 후 논문 검색과 딥리뷰** — arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean에서 논문을 찾고, 관심 논문을 북마크하거나 인용 관계와 학습 순서를 살펴볼 수 있습니다.
 
-Codex와 Claude Code에서 같은 스킬 9개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 29개를 사용할 수 있습니다.
+Codex와 Claude Code에서 같은 스킬 9개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 30개를 사용할 수 있습니다.
 
 > 집현전에서 GFM-RAG와 ColBERTv2의 HotpotQA 검색 결과를 비교해 줘. 상위 2개와 5개에서 재현율 차이가 어떻게 달라져?
 
@@ -53,7 +53,7 @@ cd ~/jiphyeonjeon-agent
 | 두 클라이언트에 같은 계정으로 설치 | `bash scripts/setup.sh --client both` |
 
 - **오프라인 모드**는 설치 후 네트워크 연결 없이 `search_review_knowledge`와 `compare_papers`를 사용합니다. 리뷰 261편에서 공개 해설과 대조된 표를 찾을 수 있습니다. 개인 리뷰 세션은 사용할 수 없습니다. `--offline`은 Claude Code와 두 클라이언트 동시 설치에도 쓸 수 있습니다. 최초 설치에서는 uv가 필요한 패키지를 내려받을 수 있습니다.
-- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 29개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
+- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 30개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
 - 설치 명령은 현재 저장소의 Python 실행 파일을 등록합니다. 저장소를 이동했을 때도 다시 설치하세요. 별도 `CODEX_HOME`을 사용하는 앱은 터미널과 설정 위치가 다를 수 있습니다. 해당 프로필에서 설치하고 확인하세요.
 
 ### Codex에서 확인하기
@@ -77,7 +77,7 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 
 ## Features
 
-### Tools (최대 29개)
+### Tools (최대 30개)
 
 [Graph Agentic RAG 사용법과 검증 결과](docs/graph-agentic-rag.md)에서 공개 논문 심층 탐색과 KCI 인용 추적, 공개 리뷰의 같은 표 기준선 재조회 방법을 확인할 수 있습니다. 온라인 탐색 도구 두 개는 서버가 `graph_agentic`을 제공할 때만 표시됩니다.
 
@@ -100,6 +100,7 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 | `save_project_evidence` | 요청한 근거·계획·판단 저장 | `PUT /api/me/research-projects/{id}/workspace` |
 | `get_project_experiments` | 실행 상태 조회, 요청 시 후보별 결과와 확인 평가 조회 | `GET /api/me/research-projects/{id}/workspace/agent/runs` |
 | `get_project_benchmarks` | 검색 실측 상태 조회, 요청 시 통계·가설·사용량 조회 | `GET /api/me/research-projects/{id}/workspace/agent/benchmarks` |
+| `plan_project_research` | 지정한 근거·측정·실측을 점검해 다음 연구 작업과 보류 사유를 제안 | `POST /api/me/research-projects/{id}/workspace/agent/workflow` |
 | `check_project_argument` | 명제 논증의 귀결·반례·전제 모순과 Lean 검증 상태 확인 | `POST /api/me/research-projects/{id}/workspace/agent/logic/check` |
 | `get_project_proposals` | 프로젝트의 제안 목록, 요청 시 상세 내용 조회 | `GET /api/me/research-projects/{id}/workspace/agent` |
 | `propose_project_experiment` | 두 근거로 실험설계 제안 생성, 웹에서 승인 | `POST /api/me/research-projects/{id}/workspace/agent/review` |
@@ -140,6 +141,8 @@ make install-skills CLIENT=both   # 두 클라이언트
 ### 연구 근거표
 
 서버가 `research_discovery`를 제공하고 사용자가 의미 검색을 요청하면 `query_project_evidence`에 `semantic=true`를 지정할 수 있습니다. 선택한 자료 1~4건에서 근거를 찾고 실제 검색 방식과 단어 검색으로 전환한 사유를 알려 줍니다. 기본값은 단어 검색입니다.
+
+서버가 프로젝트·근거표·연구 에이전트와 `research_workflow`를 함께 지원하면 `plan_project_research`로 다음 연구 작업을 검토할 수 있습니다. 선택한 근거와 현재 판본을 대조하고, 필요하면 지정한 측정 결과와 실측 기준도 확인합니다. 외부 모델을 호출하거나 저장하지 않으며, 실제 자료 추가와 제안 승인은 웹에서 검토합니다. [연구 흐름 사용법](./docs/research-workspace.md#연구-흐름-점검)
 
 서버가 `research_projects`, `project_evidence`, `research_agent`를 모두 지원하면 실험 제안 도구 2개를 추가로 등록합니다. 저장한 두 근거의 키와 근거표 리비전으로 초안을 만듭니다. 승인과 기각은 웹에서 진행합니다. 제안 과정에서 MCP가 외부 모델에 자료를 전송하거나 기존 측정값을 수정하지 않습니다.
 
@@ -419,6 +422,11 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 ---
 
 ## Roadmap
+
+### v0.1.14
+- [연구 에이전트](./docs/research-workspace.md)로 프로젝트 근거 검색과 수치 비교, 실험 설계 검토와 실측 기준 검산을 한 흐름으로 연결한다.
+- 지원 서버에서 `plan_project_research`가 등록된다. 기본 응답은 상태와 다음 작업 중심이며 발췌와 측정값은 요청한 경우에만 조회한다.
+- 노트에 근거를 담거나 제안을 등록하고 적용할 때는 웹에서 각 작업을 직접 확인한다.
 
 ### v0.1.13
 - 공개 질문으로 논문을 탐색하고 초록 발췌와 KCI 인용 경로를 확인합니다. 비교를 보류한 경우 같은 표의 검증된 기준선을 다시 찾을 수 있습니다.

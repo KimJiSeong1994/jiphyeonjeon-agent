@@ -151,6 +151,25 @@ RESEARCH_AGENT_OPERATIONS = (
 
 RESEARCH_RUNS = OperationRequirement("get", _WORKSPACE + "/agent/runs")
 RESEARCH_BENCHMARKS = OperationRequirement("get", _WORKSPACE + "/agent/benchmarks")
+RESEARCH_WORKFLOW = OperationRequirement(
+    "post",
+    _WORKSPACE + "/agent/workflow",
+    request_fields=frozenset(
+        {
+            "revision",
+            "project_revision",
+            "goal",
+            "source_keys",
+            "sources",
+            "semantic",
+            "use_experiment",
+            "benchmark_id",
+            "direction",
+            "minimum_gain",
+            "repetitions",
+        }
+    ),
+)
 RESEARCH_LOGIC = OperationRequirement(
     "post",
     _WORKSPACE + "/agent/logic/check",
@@ -225,7 +244,13 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
     has_benchmarks = RESEARCH_BENCHMARKS.path in paths
     has_runs = has_benchmarks or RESEARCH_RUNS.path in paths
     has_logic = RESEARCH_LOGIC.path in paths
-    has_agent = has_logic or has_runs or any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
+    has_workflow = RESEARCH_WORKFLOW.path in paths
+    has_agent = (
+        has_workflow
+        or has_logic
+        or has_runs
+        or any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
+    )
     if has_agent or any(req.path in paths for req in WORKSPACE_OPERATIONS):
         operations += WORKSPACE_OPERATIONS
     if has_agent:
@@ -236,6 +261,9 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
         operations += (RESEARCH_BENCHMARKS,)
     if has_logic:
         operations += (RESEARCH_LOGIC,)
+
+    if has_workflow:
+        operations += (RESEARCH_WORKFLOW,)
 
     for requirement in operations:
         path_item = paths.get(requirement.path)

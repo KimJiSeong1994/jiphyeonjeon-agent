@@ -101,6 +101,26 @@ class _Review(BaseModel):
     locations: list[_Location] = Field(default_factory=list)
 
 
+def _check_numeric_pair(
+    baseline: str, candidate: str, difference: str, unit: str, relative: str | None
+) -> None:
+    """Recalculate comparable table cells identically for drafts and workflow receipts."""
+    a, unit_a = measurement(baseline, "")
+    b, unit_b = measurement(candidate, "")
+    delta, delta_unit = measurement(difference, "")
+    if (
+        a is None
+        or b is None
+        or delta is None
+        or unit_a != unit
+        or unit_b != unit
+        or delta_unit != ("%p" if unit == "%" else unit)
+        or Fraction(b) - Fraction(a) != Fraction(delta)
+        or relative != (None if unit in ("%p", "score") else relative_display(a, b))
+    ):
+        raise ValueError(_UNVERIFIED)
+
+
 def _validate(proposal: _Proposal) -> _Review | None:
     datetime.fromisoformat(proposal.created_at)
     if proposal.kind == "replay":
@@ -130,20 +150,8 @@ def _validate(proposal: _Proposal) -> _Review | None:
             or pair.metric[:120] != experiment.metric
         ):
             raise ValueError(_UNVERIFIED)
-        a, unit_a = measurement(pair.baseline, "")
-        b, unit_b = measurement(pair.candidate, "")
-        delta, delta_unit = measurement(pair.delta, "")
-        if (
-            a is None
-            or b is None
-            or delta is None
-            or unit_a != pair.unit
-            or unit_b != pair.unit
-            or delta_unit != ("%p" if pair.unit == "%" else pair.unit)
-            or Fraction(b) - Fraction(a) != Fraction(delta)
-            or pair.relative != (None if pair.unit in ("%p", "score") else relative_display(a, b))
-            or any(row.status != "match" for row in pair.control_rows)
-        ):
+        _check_numeric_pair(pair.baseline, pair.candidate, pair.delta, pair.unit, pair.relative)
+        if any(row.status != "match" for row in pair.control_rows):
             raise ValueError(_UNVERIFIED)
     elif (
         not pair.reason

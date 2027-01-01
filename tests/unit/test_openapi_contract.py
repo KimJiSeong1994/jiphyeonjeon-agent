@@ -44,6 +44,7 @@ def test_contract_gate_detects_renamed_request_field_through_ref() -> None:
 def test_workspace_is_optional_but_must_offer_a_complete_contract() -> None:
     document = _fixture()
     path = "/api/me/research-projects/{project_id}/workspace"
+    del document["paths"][path + "/agent/workflow"]
     del document["paths"][path + "/agent/logic/check"]
     del document["paths"][path + "/agent/benchmarks"]
     del document["paths"][path + "/agent/runs"]
@@ -64,6 +65,7 @@ def test_workspace_is_optional_but_must_offer_a_complete_contract() -> None:
 def test_optional_proposals_need_a_full_workspace_and_fixed_approval_boundary() -> None:
     path = "/api/me/research-projects/{project_id}/workspace"
     document = _fixture()
+    del document["paths"][path + "/agent/workflow"]
     del document["paths"][path + "/agent/logic/check"]
     del document["paths"][path + "/agent/benchmarks"]
     del document["paths"][path + "/agent/runs"]
@@ -142,3 +144,17 @@ def test_logic_contract_follows_the_imported_revision_model_only() -> None:
     assert _model_fields(ast.parse(statement), "ArgumentRequest", agent=agent) == {"title"}
     logic = ast.parse("from .research_agent import Versioned\n" + statement)
     assert _model_fields(logic, "ArgumentRequest", agent=agent) == {"title", "revision"}
+
+
+def test_optional_workflow_requires_a_bound_scope_without_exposing_advance() -> None:
+    path = "/api/me/research-projects/{project_id}/workspace/agent/workflow"
+    document = _fixture()
+    assert path + "/advance" not in document["paths"]
+    for key in ("revision", "project_revision", "goal", "source_keys", "sources"):
+        del document["components"]["schemas"]["WorkflowRequest"]["properties"][key]
+    assert validate_openapi_contract(document) == [
+        f"POST {path} request schema missing fields: goal, project_revision, revision, "
+        "source_keys, sources"
+    ]
+    del document["paths"][path]
+    assert validate_openapi_contract(document) == []

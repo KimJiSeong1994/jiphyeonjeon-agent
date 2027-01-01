@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.14 — 2027-01-01
+
+- Add the capability-gated, read-only `plan_project_research` tool for a
+  selected project and workspace revision. Check sources, measurements
+  and completed benchmarks together and return the next review action.
+- Validate source scope, paired comparisons and the benchmark criteria
+  before returning the receipt. Keep excerpts and experiment details
+  out of default responses.
+- Preserve the web approval flow for linking evidence, staging a proposal
+  and applying a reviewed experiment plan.
+
 ## v0.1.13 — 2027-01-01
 
 - Add optional public graph search and KCI citation tracing for authenticated
