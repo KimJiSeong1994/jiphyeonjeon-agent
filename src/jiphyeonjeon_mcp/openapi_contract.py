@@ -95,6 +95,30 @@ REQUIRED_OPERATIONS: tuple[OperationRequirement, ...] = (
 )
 
 
+_WORKSPACE = "/api/me/research-projects/{project_id}/workspace"
+WORKSPACE_OPERATIONS = (
+    OperationRequirement("get", _WORKSPACE),
+    OperationRequirement(
+        "put",
+        _WORKSPACE,
+        request_fields=frozenset(
+            {
+                "cards",
+                "document_ids",
+                "hypothesis",
+                "baseline",
+                "controls",
+                "success_criteria",
+                "decision",
+            }
+        ),
+    ),
+    OperationRequirement(
+        "post", _WORKSPACE + "/query", request_fields=frozenset({"question", "sources"})
+    ),
+)
+
+
 def _resolve_schema(document: dict[str, Any], schema: Any) -> dict[str, Any]:
     if not isinstance(schema, dict):
         return {}
@@ -152,7 +176,13 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
     if not isinstance(paths, dict):
         return ["OpenAPI document has no paths object"]
 
-    for requirement in REQUIRED_OPERATIONS:
+    # Legacy servers omit project_evidence entirely. If a workspace is exposed,
+    # it must support the complete read, select and revision-checked write flow.
+    operations = REQUIRED_OPERATIONS
+    if any(req.path in paths for req in WORKSPACE_OPERATIONS):
+        operations += WORKSPACE_OPERATIONS
+
+    for requirement in operations:
         path_item = paths.get(requirement.path)
         operation = path_item.get(requirement.method) if isinstance(path_item, dict) else None
         label = f"{requirement.method.upper()} {requirement.path}"

@@ -34,6 +34,7 @@ def register_all(
         projects,
         review,
         search,
+        workspace,
     )
 
     registered: list[str] = []
@@ -48,6 +49,7 @@ def register_all(
         blog,
         decisions,
         projects,
+        workspace,
     ):
         registered.extend(module.register(mcp, client_factory, capabilities))
     _forbid_unknown_tool_arguments(mcp, registered)
