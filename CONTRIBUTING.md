@@ -1,8 +1,8 @@
 # Contributing to jiphyeonjeon-agent
 
-Thanks for considering a contribution. This project is a Claude agent bridge
-to the [집현전 / PaperReviewAgent](https://github.com/KimJiSeong1994/PaperReview)
-API, exposed over the Model Context Protocol (MCP).
+Thanks for considering a contribution. This MCP server connects OpenAI Codex,
+Claude Code, and other MCP clients to [집현전 / PaperReviewAgent](https://github.com/KimJiSeong1994/PaperReview).
+It also supports offline review search and evidence comparison.
 
 This is a **solo-maintained alpha** — responses and merges are best-effort,
 not SLA-backed. File an issue before a large PR so we can align on scope.

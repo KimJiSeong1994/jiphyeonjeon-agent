@@ -1,11 +1,11 @@
 # jiphyeonjeon-agent
 
-Claude agent bridge to 집현전 (PaperReviewAgent) — wraps its FastAPI REST API as Claude tools over stdio MCP transport.
+The 집현전 (PaperReviewAgent) MCP server supports OpenAI Codex, Claude Code, and other stdio clients.
 
 ## Architecture
 
-- **Transport**: stdio only (Claude Code / Claude Desktop)
-- **Auth**: JWT Bearer token passthrough via `JIPHYEONJEON_TOKEN` env var
+- **Transport**: stdio (OpenAI Codex, Claude Code, Claude Desktop)
+- **Auth**: Account profile or `JIPHYEONJEON_TOKEN` for online tools. `--offline` uses only bundled review data.
 - **Client**: `httpx.AsyncClient` wrapper with auto auth header injection
 - **SDK**: `mcp[cli]>=1.2.0` (FastMCP 1.0 included)
 

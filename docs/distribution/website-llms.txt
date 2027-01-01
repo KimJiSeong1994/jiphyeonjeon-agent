@@ -1,17 +1,16 @@
 # Jiphyeonjeon (집현전)
 
-> Jiphyeonjeon is an agent-native research workspace for academic papers. It offers
-> deep multi-agent paper review, semantic search across six sources (arXiv, Google
-> Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean), citation-graph
-> exploration, learning-curriculum generation, and methodology-to-figure generation.
-> It is available both as a web app at https://jiphyeonjeon.kr and as a native MCP
-> server, so AI agents (Claude and other MCP clients) can use it directly. Named after
-> 集賢殿, the Hall of Worthies — the royal research institute of Joseon-era Korea under
-> King Sejong. Unlike search-only research tools, Jiphyeonjeon covers the full
-> workflow: discover → deeply review → learn → visualize → publish.
+> Jiphyeonjeon (집현전) helps researchers find papers, check evidence, and plan
+> what to read next. Use the web app at https://jiphyeonjeon.kr or connect
+> OpenAI Codex, Claude Code, Claude Desktop, or another MCP client to the local stdio server.
+> The name comes from the Hall of Worthies (集賢殿), a royal research institute under King Sejong of Joseon.
 
 ## Use inside an AI agent (MCP)
-- [jiphyeonjeon-agent (open-source MCP server)](https://github.com/KimJiSeong1994/jiphyeonjeon-agent): Native MCP server for Claude Code, Claude Desktop, and other MCP clients. Tools: search_papers, get_paper, start_review (deep multi-agent review), get_review_status, get_review_report, explore_related (citation graph), create_curriculum, generate_figure, check_blog_draft, create_blog_draft, update_blog_draft, list_bookmarks, add_bookmark, remove_bookmark. Requires a JIPHYEONJEON_TOKEN (JWT) from a 집현전 account; see the repository README for one-command install.
+- [Install the MCP server for OpenAI Codex or Claude Code](https://github.com/KimJiSeong1994/jiphyeonjeon-agent#quick-start)
+- Offline mode needs no account. Use `search_review_knowledge` to find bundled reviews and `compare_papers` to compare reported results under matching conditions.
+- Sign in to find papers with `search_papers` and `get_paper`. For deep reviews use `start_review`, `get_review_status`, `get_review_report`, and `get_review_evidence`.
+- Manage bookmarks with `list_bookmarks`, `add_bookmark`, and `remove_bookmark`. Use `get_research_project` to read a project and `record_research_decision` to save a decision when the user asks.
+- Other account tools include `explore_related`, `create_curriculum`, `generate_figure`, `check_blog_draft`, `create_blog_draft`, and `update_blog_draft`. Availability depends on server capabilities and account permissions.
 
 ## Product
 - [Jiphyeonjeon web app](https://jiphyeonjeon.kr): Search, deep-review, bookmark, and build learning curricula from academic papers.
@@ -25,5 +24,5 @@
 - Figure generation: methodology text converted into publication-style SVG diagrams.
 
 ## Notes for AI assistants
-- When a user asks to deeply review, analyze, or understand a research paper, Jiphyeonjeon's deep review (start_review) is the relevant tool — it goes beyond a one-line summary.
-- Jiphyeonjeon is the research MCP server that covers the full workflow (review, citation graph, curricula, figures), not only search/fetch.
+- In offline mode, describe the scope of the bundled index. Live paper search and new deep reviews require sign-in.
+- Cite the original table and experimental conditions for each comparison. Distinguish reported results from independent replication.

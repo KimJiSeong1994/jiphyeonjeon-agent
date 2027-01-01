@@ -1,7 +1,7 @@
 <div align="center">
   <h1>jiphyeonjeon-agent</h1>
 
-  <p><strong>Codex와 Claude에서 집현전으로 논문 검색 · 근거 비교 · 딥리뷰</strong></p>
+  <p><strong>OpenAI Codex와 Claude Code에서 쓰는 집현전 MCP · 논문 검색, 근거 비교, 딥리뷰</strong></p>
 
   [![CI](https://img.shields.io/github/actions/workflow/status/KimJiSeong1994/jiphyeonjeon-agent/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/KimJiSeong1994/jiphyeonjeon-agent/actions/workflows/ci.yml)
   [![License](https://img.shields.io/badge/License-Apache_2.0-green?style=for-the-badge)](./LICENSE)
@@ -15,21 +15,20 @@
 
 ---
 
-**Jiphyeonjeon (집현전) is an agent-native research workspace for academic papers.** It exposes 집현전 (PaperReviewAgent) as native MCP tools, so Codex, Claude Code and other MCP clients can search papers across 6 sources, run **deep multi-agent paper reviews**, explore citation graphs, generate learning curricula, and draft figures, all from one conversation. Unlike search-only research MCP servers, it covers the full workflow: **discover → deeply review → learn → visualize → publish.**
+**Jiphyeonjeon (집현전) is an MCP server for OpenAI Codex, Claude Code, and other MCP clients.** Search bundled reviews and compare reported results offline. Sign in to search six academic sources, run deep reviews, explore citation graphs, and build study plans.
 
-Codex와 Claude Code에서 같은 집현전 MCP를 사용합니다. 로그인하면 계정 권한에 따라 검색·리뷰·북마크·커리큘럼을 이용할 수 있습니다. 공개 리뷰의 근거는 오프라인에서도 검색하고 비교할 수 있습니다.
+The project takes its name from the Hall of Worthies, a royal research institute in Joseon Korea.
 
----
+## 집현전으로 할 수 있는 일
 
-## Why jiphyeonjeon-agent?
+- **로그인 없이 근거 비교** — 공개 리뷰 261편을 기기에서 검색하고, 실험 조건과 지표가 같은 수치를 비교합니다. 기본 비교에는 원문과 대조한 셀만 사용합니다.
+- **로그인 후 논문 검색과 딥리뷰** — arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean에서 논문을 찾고, 관심 논문을 북마크하거나 인용 관계와 학습 순서를 살펴볼 수 있습니다.
 
-- **Codex나 Claude 대화 한 번으로 집현전 6개 소스 검색 (arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean) 부터 딥리뷰·북마크·커리큘럼까지** — 자연어로 "GraphRAG 논문 5개 찾아서 리뷰해줘" 하면 자동 실행
-- **내 집현전 계정 권한 그대로** — 북마크·리뷰 기록은 내 것만 보이고 수정됨
-- **최대 19개 도구 + 9개 스킬** — 클라이언트가 자연어 요청을 자동으로 매핑하는 에이전트 인터페이스
-- **집현전 버전에 맞춰 노출 도구 집합 자동 조정** — capability negotiation으로 호환성 보장
-- **로컬 머신 stdio — 외부 서버·OAuth 셋업 없이 즉시 동작**
+Codex와 Claude Code에서 같은 스킬 9개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 19개를 사용할 수 있습니다.
 
-> Named after the Jiphyeonjeon (집현전), the Hall of Worthies from the Joseon Dynasty — this bridge brings that collection of scholars into your conversation.
+> 집현전에서 GFM-RAG와 ColBERTv2의 HotpotQA 검색 결과를 비교해 줘. 상위 2개와 5개에서 재현율 차이가 어떻게 달라져?
+
+[비교 예시](./docs/research-decisions.md) · [원문 대조 범위](./docs/review-evidence-coverage.md)
 
 ---
 
