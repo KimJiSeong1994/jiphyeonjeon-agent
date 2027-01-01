@@ -178,9 +178,11 @@ AGENT_TOOLS = {"get_project_proposals", "propose_project_experiment"}
 RUN_TOOLS = {"get_project_experiments"}
 BENCHMARK_TOOLS = {"get_project_benchmarks"}
 LOGIC_TOOLS = {"check_project_argument"}
+WORKFLOW_TOOLS = {"plan_project_research"}
+GRAPH_TOOLS = {"trace_kci_citations", "search_graph_papers"}
 
 
-async def _exercise_workspace(api, token, author, reader, pid, sid):
+async def _exercise_workspace(api, token, author, reader, pid, sid, has_workflow):
     """Real stdio → HTTP → owner-bound evidence, and a web selection preserved on MCP edits."""
     project = {"project_id": pid}
     read = "get_project_workspace"
@@ -200,6 +202,17 @@ async def _exercise_workspace(api, token, author, reader, pid, sid):
     assert cells["Candidate"]["value"] == "74.25%"
     assert all(p["page"] == 2 and p["verification_status"] == "verified" for p in cells.values())
     refs = [{**source, "key": cells[name]["key"]} for name in ("Baseline", "Candidate")]
+    if has_workflow:
+        question_scope = {**project, "goal": "Recall", "project_revision": 1, "revision": 0}
+        workflow = "plan_project_research"
+        unknown = await _call(author, workflow, **question_scope)
+        assert unknown["status"] == "blocked" and unknown["action"] == "none"
+        search = await _call(author, workflow, **question_scope, sources=[source])
+        assert search["action"] == "pin" and search["external_calls"] == 0
+        assert {e["key"] for e in search["evidence"]} == {e["key"] for e in refs}
+        assert "74.25%" not in json.dumps(search)
+        assert (await reader.call_tool(workflow, question_scope)).isError
+        assert (await _call(author, read, **project)) == initial
     cards = [{**ref, "note": f"Private note {i}"} for i, ref in enumerate(refs)]
     plan = {
         "hypothesis": "Recall should improve",
@@ -220,6 +233,25 @@ async def _exercise_workspace(api, token, author, reader, pid, sid):
     assert receipt == {**project, "revision": 1, "card_count": 2, "decision_count": 1}
     summary = await _call(author, read, **project)
     assert summary["revision"] == 1 and all(c["available"] for c in summary["cards"])
+    if has_workflow:
+        arguments = {
+            **question_scope,
+            "revision": 1,
+            "source_keys": [r["key"] for r in refs],
+            "direction": "higher",
+            "minimum_gain": "1.5",
+            "include_details": True,
+        }
+        checked = await _call(author, workflow, **arguments)
+        assert checked["status"] == "ready" and checked["action"] == "propose"
+        assert [e["key"] for e in checked["evidence"]] == arguments["source_keys"]
+        assert checked["comparison"]["status"] == "conditional"
+        assert (await author.call_tool(workflow, question_scope)).isError
+        assert (await _call(author, read, **project)) == summary
+        assert (await _call(author, "get_project_proposals", **project))["proposals"] == []
+        print(
+            "PASS: stdio research plan, blocked scope, evidence order, no writes, owner + revision"
+        )
     for hidden in ("Private note", "Reproduce privately", "74.25%", "8B, 8k"):
         assert hidden not in json.dumps(summary)
 
@@ -569,6 +601,8 @@ async def _exercise(tmp_path, port, sid, password, python):
         has_runs = has_agent and "research_search" in capabilities
         has_benchmarks = has_runs and "research_validation" in capabilities
         has_logic = has_agent and "research_logic" in capabilities
+        has_workflow = has_agent and "research_workflow" in capabilities
+        has_graph = {"search", "graph_agentic"} <= capabilities
         if os.getenv("JH_TEST_CODEX") == "1":
             from tests.integration.codex_runtime import exercise_codex
 
@@ -582,6 +616,8 @@ async def _exercise(tmp_path, port, sid, password, python):
                 has_runs,
                 has_benchmarks,
                 has_logic,
+                has_workflow,
+                has_graph,
             )
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
@@ -596,9 +632,13 @@ async def _exercise(tmp_path, port, sid, password, python):
                     - RUN_TOOLS
                     - BENCHMARK_TOOLS
                     - LOGIC_TOOLS
+                    - WORKFLOW_TOOLS
+                    - GRAPH_TOOLS
                 )
                 == 19
             )
+            assert tools & WORKFLOW_TOOLS == (WORKFLOW_TOOLS if has_workflow else set())
+            assert tools & GRAPH_TOOLS == (GRAPH_TOOLS if has_graph else set())
             assert tools & LOGIC_TOOLS == (LOGIC_TOOLS if has_logic else set())
             assert tools & BENCHMARK_TOOLS == (BENCHMARK_TOOLS if has_benchmarks else set())
             assert tools & RUN_TOOLS == (RUN_TOOLS if has_runs else set())
@@ -678,7 +718,7 @@ async def _exercise(tmp_path, port, sid, password, python):
             if has_runs:
                 await _exercise_experiments(api, tokens[0], author, reader, pid)
             if has_workspace:
-                await _exercise_workspace(api, tokens[0], author, reader, pid, sid)
+                await _exercise_workspace(api, tokens[0], author, reader, pid, sid, has_workflow)
             assert (await _call(reader, "get_research_project"))["projects"] == []
             for name, inputs in [
                 ("get_research_project", {"project_id": pid}),
