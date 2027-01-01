@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, model_validator
 
 from jiphyeonjeon_mcp.capability import ServerCapabilities
 from jiphyeonjeon_mcp.knowledge import editorial_cell, review_table, search_knowledge
@@ -232,6 +232,104 @@ def _compare(a: dict[str, Any], b: dict[str, Any], mode: str) -> dict[str, Any]:
     }
 
 
+def _unique_group(cell: dict[str, Any]) -> dict[str, Any] | None:
+    """Do not infer a method from a continued row, or choose between competing checks."""
+    if cell.get("grade") != "source_checked" or cell.get("addressing") == "source_line":
+        return None
+    table = review_table(cell["slug"], cell["line"], evidence_only=True)
+    row, column = cell["row"], cell["column"]
+    if (
+        table["blob"] != cell["blob"]
+        or table["revision"] != cell["revision"]
+        or table["header"][1:].count(column) != 1
+        or sum(r[0] == row for r in table["rows"]) != 1
+    ):
+        return None
+    matches: list[dict[str, Any]] = [
+        group
+        for group in table["checks"]
+        if group.get("component") == cell.get("component")
+        and (
+            (group.get("row") == row and column in group["members"])
+            or (group.get("column") == column and row in group["members"])
+        )
+    ]
+    if len(matches) != 1 or matches[0]["members"].count(cell["method"]) != 1:
+        return None
+    return matches[0]
+
+
+def _recover_baseline(
+    original: Observation,
+    baseline: dict[str, Any],
+    candidate: dict[str, Any],
+    verdict: dict[str, Any],
+) -> dict[str, Any]:
+    """Try the candidate's checked group once. Keep the initial hold and its controls intact."""
+
+    def hold(reason: str) -> dict[str, Any]:
+        return {"status": "not_comparable", "reason": reason}
+
+    left, right = baseline["source"], candidate["source"]
+    if original.review_blob:
+        return hold("pinned_baseline")
+    if (
+        verdict["missing"]
+        or "direction_warning" in verdict
+        or "comparison_group" not in verdict["mismatched"]
+        or set(verdict["mismatched"]) - {"comparison_group", "split", "model", "budget", "protocol"}
+        or left["slug"] == right["slug"]
+        or left["revision"] != right["revision"]
+        or baseline["expected_direction"] != candidate["expected_direction"]
+        or any(
+            r["conflicts_with_source"]
+            or r["assumed"]
+            or r["selected_statistic"]
+            or r["source"].get("component", r["metric"]) != r["metric"]
+            for r in (baseline, candidate)
+        )
+    ):
+        return hold("incompatible_evidence")
+
+    group = _unique_group(right)
+    if not group or not _unique_group(left):
+        return hold("ambiguous_group")
+    method = left["method"]
+    if method == right["method"] or group["members"].count(method) != 1:
+        return hold("no_unique_baseline")
+    try:
+        replacement = Observation(
+            review_slug=right["slug"],
+            review_blob=right["blob"],
+            line=right["line"],
+            row=group.get("row", method),
+            column=group.get("column", method),
+            component=right.get("component"),
+            unit=original.unit,
+            **baseline["declared_conditions"],
+        )
+        fresh = _observation(replacement, [])
+    except ValueError:
+        return hold("invalid_baseline")
+    result = _compare(fresh, candidate, "evidence")
+    if (
+        result["status"] != "conditional"
+        or fresh["source"].get("group") != right["group"]
+        or fresh["source"].get("method") != method
+        or not _unique_group(fresh["source"])
+    ):
+        return hold("baseline_not_comparable")
+    return {
+        **result,
+        "baseline": fresh,
+        "candidate_index": 1,
+        "caveat": (
+            "후보 논문의 같은 대조 그룹에서 기준선을 다시 읽은 별도 비교입니다. "
+            "처음 지정한 두 셀의 비교는 보류합니다. 원논문의 보고값이며 재현 결과가 아닙니다."
+        ),
+    }
+
+
 def register(
     mcp: FastMCP, client_factory: ClientFactory, capabilities: ServerCapabilities
 ) -> list[str]:
@@ -315,17 +413,20 @@ def register_evidence_tools(mcp: FastMCP, client_factory: ClientFactory | None) 
             ),
         ]
         | None = None,
+        recover_baseline: StrictBool = False,
     ) -> dict[str, Any]:
         """Compare each observation to the first baseline. Use get_review_evidence cell
         IDs or exact search_review_knowledge table coordinates. Copy controls only from
         sources. For editorial checks select two members of one group, holding its
-        row or column fixed. State original_table, source URL and caveat. Never label a
-        review as replication. Leave unknown controls null.
+        row or column fixed. State original_table, source URL and caveat. Leave unknown
+        controls null.
         Set component on each paired observation to the exact same name in checks.
         Never split slash values without an explicit checked component.
         For checked mean ± SD observations, set statistic="mean" only to compare
         reported means. State SD and run count, without a significance or pass claim.
         Use scenario only for an explicitly requested what-if, never to bypass a mismatch.
+        recover_baseline=true can find an unpinned method in the candidate's checked
+        group. Report recovery separately and retain the original hold.
         Editorial data are transcribed, never independent replication.
         """
         if minimum_gain is not None and direction is None:
@@ -364,7 +465,7 @@ def register_evidence_tools(mcp: FastMCP, client_factory: ClientFactory | None) 
         issues = sorted(
             {key for r in comparisons for k in ("missing", "mismatched") for key in r.get(k, [])}
         )
-        return {
+        response: dict[str, Any] = {
             "observations": rows,
             "comparisons": comparisons,
             "baseline_index": 0,
@@ -393,5 +494,16 @@ def register_evidence_tools(mcp: FastMCP, client_factory: ClientFactory | None) 
                 ],
             },
         }
+        if (
+            recover_baseline
+            and mode == "evidence"
+            and not sessions
+            and len(rows) == 2
+            and comparisons[0]["status"] == "not_comparable"
+        ):
+            response["recovery"] = _recover_baseline(
+                observations[0], rows[0], rows[1], comparisons[0]
+            )
+        return response
 
     return ["search_review_knowledge", "compare_papers"]

@@ -1,0 +1,946 @@
+{
+  "passed": 8,
+  "total": 8,
+  "reports": [
+    {
+      "device": "320x568",
+      "theme": "light",
+      "first_focus": "TEXTAREA",
+      "composer": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 12,
+        "end": 308,
+        "top": 60,
+        "bottom": 508,
+        "tiny": [],
+        "bad": 0
+      },
+      "held": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 0,
+        "end": 320,
+        "top": 0,
+        "bottom": 568,
+        "tiny": [],
+        "bad": 0
+      },
+      "edit_available": true,
+      "first_quote_y": 498,
+      "expanded": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 0,
+        "end": 320,
+        "top": 0,
+        "bottom": 568,
+        "tiny": [],
+        "bad": 0
+      },
+      "closer_y_after_scroll": 8,
+      "normal": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 0,
+        "end": 320,
+        "top": 0,
+        "bottom": 568,
+        "tiny": [],
+        "bad": 0
+      },
+      "empty_visible": {
+        "x": 59,
+        "y": 253,
+        "width": 145.71875,
+        "height": 19
+      },
+      "empty_advice_visible": {
+        "x": 59,
+        "y": 279.25,
+        "width": 215.328125,
+        "height": 23.625
+      },
+      "empty": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 0,
+        "end": 320,
+        "top": 0,
+        "bottom": 568,
+        "tiny": [],
+        "bad": 0
+      },
+      "error": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 12,
+        "end": 308,
+        "top": 29,
+        "bottom": 539,
+        "tiny": [],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 12,
+        "end": 308,
+        "top": 41,
+        "bottom": 527,
+        "tiny": [],
+        "bad": 0
+      },
+      "kci": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 29,
+        "end": 291,
+        "top": -409,
+        "bottom": 589,
+        "tiny": [],
+        "bad": 0
+      },
+      "posts": 5,
+      "kci_calls": [
+        "citing",
+        "references"
+      ],
+      "errors": [],
+      "issues": [],
+      "blocked": 0
+    },
+    {
+      "device": "390x844",
+      "theme": "light",
+      "first_focus": "TEXTAREA",
+      "composer": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 12,
+        "end": 378,
+        "top": 209,
+        "bottom": 635,
+        "tiny": [],
+        "bad": 0
+      },
+      "held": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 0,
+        "end": 390,
+        "top": 0,
+        "bottom": 844,
+        "tiny": [],
+        "bad": 0
+      },
+      "edit_available": true,
+      "first_quote_y": 474,
+      "expanded": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 0,
+        "end": 390,
+        "top": 0,
+        "bottom": 844,
+        "tiny": [],
+        "bad": 0
+      },
+      "closer_y_after_scroll": 8,
+      "normal": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 0,
+        "end": 390,
+        "top": 0,
+        "bottom": 844,
+        "tiny": [],
+        "bad": 0
+      },
+      "empty_visible": {
+        "x": 64,
+        "y": 253,
+        "width": 145.71875,
+        "height": 19
+      },
+      "empty_advice_visible": {
+        "x": 64,
+        "y": 279.25,
+        "width": 215.328125,
+        "height": 23.625
+      },
+      "empty": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 0,
+        "end": 390,
+        "top": 0,
+        "bottom": 844,
+        "tiny": [],
+        "bad": 0
+      },
+      "error": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 12,
+        "end": 378,
+        "top": 190,
+        "bottom": 654,
+        "tiny": [],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 12,
+        "end": 378,
+        "top": 190,
+        "bottom": 654,
+        "tiny": [],
+        "bad": 0
+      },
+      "kci": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 29,
+        "end": 361,
+        "top": -148,
+        "bottom": 805,
+        "tiny": [],
+        "bad": 0
+      },
+      "posts": 5,
+      "kci_calls": [
+        "citing",
+        "references"
+      ],
+      "errors": [],
+      "issues": [],
+      "blocked": 0
+    },
+    {
+      "device": "1440x900",
+      "theme": "light",
+      "first_focus": "TEXTAREA",
+      "composer": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 410,
+        "end": 1030,
+        "top": 237,
+        "bottom": 663,
+        "tiny": [
+          "닫기"
+        ],
+        "bad": 0
+      },
+      "held": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 236,
+        "end": 1204,
+        "top": 90,
+        "bottom": 810,
+        "tiny": [
+          "닫기",
+          "질문 수정",
+          "탐색 과정\n2단계",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로"
+        ],
+        "bad": 0
+      },
+      "edit_available": true,
+      "first_quote_y": 422,
+      "expanded": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 236,
+        "end": 1204,
+        "top": 90,
+        "bottom": 810,
+        "tiny": [
+          "닫기",
+          "질문 수정",
+          "탐색 과정\n2단계",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로"
+        ],
+        "bad": 0
+      },
+      "closer_y_after_scroll": 106,
+      "normal": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 236,
+        "end": 1204,
+        "top": 90,
+        "bottom": 810,
+        "tiny": [
+          "닫기",
+          "질문 수정",
+          "탐색 과정\n2단계",
+          "초록 문맥과 탐색 경로"
+        ],
+        "bad": 0
+      },
+      "empty_visible": {
+        "x": 614.625,
+        "y": 351.0625,
+        "width": 154.828125,
+        "height": 20
+      },
+      "empty_advice_visible": {
+        "x": 614.625,
+        "y": 378.3125,
+        "width": 223.3125,
+        "height": 24.5
+      },
+      "empty": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 236,
+        "end": 1204,
+        "top": 232,
+        "bottom": 668,
+        "tiny": [
+          "닫기",
+          "질문 수정",
+          "탐색 과정\n1단계"
+        ],
+        "bad": 0
+      },
+      "error": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 410,
+        "end": 1030,
+        "top": 219,
+        "bottom": 681,
+        "tiny": [
+          "닫기"
+        ],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 410,
+        "end": 1030,
+        "top": 218,
+        "bottom": 682,
+        "tiny": [
+          "닫기"
+        ],
+        "bad": 0
+      },
+      "kci": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 1145,
+        "end": 1403,
+        "top": -99,
+        "bottom": 879,
+        "tiny": [
+          "후속 연구",
+          "선행 연구",
+          "인용 경로",
+          "인용 경로"
+        ],
+        "bad": 0
+      },
+      "posts": 5,
+      "kci_calls": [
+        "citing",
+        "references"
+      ],
+      "errors": [],
+      "issues": [],
+      "blocked": 0
+    },
+    {
+      "device": "844x390",
+      "theme": "light",
+      "first_focus": "TEXTAREA",
+      "composer": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 112,
+        "end": 732,
+        "top": 34,
+        "bottom": 356,
+        "tiny": [],
+        "bad": 0
+      },
+      "held": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 24,
+        "end": 820,
+        "top": 6,
+        "bottom": 384,
+        "tiny": [],
+        "bad": 0
+      },
+      "edit_available": true,
+      "first_quote_y": 313,
+      "expanded": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 24,
+        "end": 820,
+        "top": 6,
+        "bottom": 384,
+        "tiny": [],
+        "bad": 0
+      },
+      "closer_y_after_scroll": 11,
+      "normal": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 24,
+        "end": 820,
+        "top": 6,
+        "bottom": 384,
+        "tiny": [],
+        "bad": 0
+      },
+      "empty_visible": {
+        "x": 340.15625,
+        "y": 100,
+        "width": 154.828125,
+        "height": 20
+      },
+      "empty_advice_visible": {
+        "x": 340.15625,
+        "y": 127.25,
+        "width": 223.3125,
+        "height": 24.5
+      },
+      "empty": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 24,
+        "end": 820,
+        "top": 6,
+        "bottom": 384,
+        "tiny": [],
+        "bad": 0
+      },
+      "error": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 112,
+        "end": 732,
+        "top": 16,
+        "bottom": 375,
+        "tiny": [],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 112,
+        "end": 732,
+        "top": 15,
+        "bottom": 375,
+        "tiny": [],
+        "bad": 0
+      },
+      "kci": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 37,
+        "end": 807,
+        "top": -401,
+        "bottom": 438,
+        "tiny": [],
+        "bad": 0
+      },
+      "posts": 5,
+      "kci_calls": [
+        "citing",
+        "references"
+      ],
+      "errors": [],
+      "issues": [],
+      "blocked": 0
+    },
+    {
+      "device": "320x568",
+      "theme": "dark",
+      "first_focus": "TEXTAREA",
+      "composer": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 12,
+        "end": 308,
+        "top": 60,
+        "bottom": 508,
+        "tiny": [],
+        "bad": 0
+      },
+      "held": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 0,
+        "end": 320,
+        "top": 0,
+        "bottom": 568,
+        "tiny": [],
+        "bad": 0
+      },
+      "edit_available": true,
+      "first_quote_y": 498,
+      "expanded": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 0,
+        "end": 320,
+        "top": 0,
+        "bottom": 568,
+        "tiny": [],
+        "bad": 0
+      },
+      "closer_y_after_scroll": 8,
+      "normal": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 0,
+        "end": 320,
+        "top": 0,
+        "bottom": 568,
+        "tiny": [],
+        "bad": 0
+      },
+      "empty_visible": {
+        "x": 59,
+        "y": 253,
+        "width": 145.71875,
+        "height": 19
+      },
+      "empty_advice_visible": {
+        "x": 59,
+        "y": 279.25,
+        "width": 215.328125,
+        "height": 23.625
+      },
+      "empty": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 0,
+        "end": 320,
+        "top": 0,
+        "bottom": 568,
+        "tiny": [],
+        "bad": 0
+      },
+      "error": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 12,
+        "end": 308,
+        "top": 29,
+        "bottom": 539,
+        "tiny": [],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 12,
+        "end": 308,
+        "top": 41,
+        "bottom": 527,
+        "tiny": [],
+        "bad": 0
+      },
+      "kci": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 29,
+        "end": 291,
+        "top": -409,
+        "bottom": 589,
+        "tiny": [],
+        "bad": 0
+      },
+      "posts": 5,
+      "kci_calls": [
+        "citing",
+        "references"
+      ],
+      "errors": [],
+      "issues": [],
+      "blocked": 0
+    },
+    {
+      "device": "390x844",
+      "theme": "dark",
+      "first_focus": "TEXTAREA",
+      "composer": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 12,
+        "end": 378,
+        "top": 209,
+        "bottom": 635,
+        "tiny": [],
+        "bad": 0
+      },
+      "held": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 0,
+        "end": 390,
+        "top": 0,
+        "bottom": 844,
+        "tiny": [],
+        "bad": 0
+      },
+      "edit_available": true,
+      "first_quote_y": 474,
+      "expanded": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 0,
+        "end": 390,
+        "top": 0,
+        "bottom": 844,
+        "tiny": [],
+        "bad": 0
+      },
+      "closer_y_after_scroll": 8,
+      "normal": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 0,
+        "end": 390,
+        "top": 0,
+        "bottom": 844,
+        "tiny": [],
+        "bad": 0
+      },
+      "empty_visible": {
+        "x": 64,
+        "y": 253,
+        "width": 145.71875,
+        "height": 19
+      },
+      "empty_advice_visible": {
+        "x": 64,
+        "y": 279.25,
+        "width": 215.328125,
+        "height": 23.625
+      },
+      "empty": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 0,
+        "end": 390,
+        "top": 0,
+        "bottom": 844,
+        "tiny": [],
+        "bad": 0
+      },
+      "error": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 12,
+        "end": 378,
+        "top": 190,
+        "bottom": 654,
+        "tiny": [],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 12,
+        "end": 378,
+        "top": 190,
+        "bottom": 654,
+        "tiny": [],
+        "bad": 0
+      },
+      "kci": {
+        "doc": 390,
+        "overflow": 0,
+        "x": 29,
+        "end": 361,
+        "top": -148,
+        "bottom": 805,
+        "tiny": [],
+        "bad": 0
+      },
+      "posts": 5,
+      "kci_calls": [
+        "citing",
+        "references"
+      ],
+      "errors": [],
+      "issues": [],
+      "blocked": 0
+    },
+    {
+      "device": "1440x900",
+      "theme": "dark",
+      "first_focus": "TEXTAREA",
+      "composer": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 410,
+        "end": 1030,
+        "top": 237,
+        "bottom": 663,
+        "tiny": [
+          "닫기"
+        ],
+        "bad": 0
+      },
+      "held": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 236,
+        "end": 1204,
+        "top": 90,
+        "bottom": 810,
+        "tiny": [
+          "닫기",
+          "질문 수정",
+          "탐색 과정\n2단계",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로"
+        ],
+        "bad": 0
+      },
+      "edit_available": true,
+      "first_quote_y": 422,
+      "expanded": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 236,
+        "end": 1204,
+        "top": 90,
+        "bottom": 810,
+        "tiny": [
+          "닫기",
+          "질문 수정",
+          "탐색 과정\n2단계",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로",
+          "초록 문맥과 탐색 경로"
+        ],
+        "bad": 0
+      },
+      "closer_y_after_scroll": 106,
+      "normal": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 236,
+        "end": 1204,
+        "top": 90,
+        "bottom": 810,
+        "tiny": [
+          "닫기",
+          "질문 수정",
+          "탐색 과정\n2단계",
+          "초록 문맥과 탐색 경로"
+        ],
+        "bad": 0
+      },
+      "empty_visible": {
+        "x": 614.625,
+        "y": 351.0625,
+        "width": 154.828125,
+        "height": 20
+      },
+      "empty_advice_visible": {
+        "x": 614.625,
+        "y": 378.3125,
+        "width": 223.3125,
+        "height": 24.5
+      },
+      "empty": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 236,
+        "end": 1204,
+        "top": 232,
+        "bottom": 668,
+        "tiny": [
+          "닫기",
+          "질문 수정",
+          "탐색 과정\n1단계"
+        ],
+        "bad": 0
+      },
+      "error": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 410,
+        "end": 1030,
+        "top": 219,
+        "bottom": 681,
+        "tiny": [
+          "닫기"
+        ],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 410,
+        "end": 1030,
+        "top": 218,
+        "bottom": 682,
+        "tiny": [
+          "닫기"
+        ],
+        "bad": 0
+      },
+      "kci": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 1145,
+        "end": 1403,
+        "top": -99,
+        "bottom": 879,
+        "tiny": [
+          "후속 연구",
+          "선행 연구",
+          "인용 경로",
+          "인용 경로"
+        ],
+        "bad": 0
+      },
+      "posts": 5,
+      "kci_calls": [
+        "citing",
+        "references"
+      ],
+      "errors": [],
+      "issues": [],
+      "blocked": 0
+    },
+    {
+      "device": "844x390",
+      "theme": "dark",
+      "first_focus": "TEXTAREA",
+      "composer": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 112,
+        "end": 732,
+        "top": 34,
+        "bottom": 356,
+        "tiny": [],
+        "bad": 0
+      },
+      "held": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 24,
+        "end": 820,
+        "top": 6,
+        "bottom": 384,
+        "tiny": [],
+        "bad": 0
+      },
+      "edit_available": true,
+      "first_quote_y": 313,
+      "expanded": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 24,
+        "end": 820,
+        "top": 6,
+        "bottom": 384,
+        "tiny": [],
+        "bad": 0
+      },
+      "closer_y_after_scroll": 11,
+      "normal": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 24,
+        "end": 820,
+        "top": 6,
+        "bottom": 384,
+        "tiny": [],
+        "bad": 0
+      },
+      "empty_visible": {
+        "x": 340.15625,
+        "y": 100,
+        "width": 154.828125,
+        "height": 20
+      },
+      "empty_advice_visible": {
+        "x": 340.15625,
+        "y": 127.25,
+        "width": 223.3125,
+        "height": 24.5
+      },
+      "empty": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 24,
+        "end": 820,
+        "top": 6,
+        "bottom": 384,
+        "tiny": [],
+        "bad": 0
+      },
+      "error": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 112,
+        "end": 732,
+        "top": 16,
+        "bottom": 375,
+        "tiny": [],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 112,
+        "end": 732,
+        "top": 15,
+        "bottom": 375,
+        "tiny": [],
+        "bad": 0
+      },
+      "kci": {
+        "doc": 844,
+        "overflow": 0,
+        "x": 37,
+        "end": 807,
+        "top": -401,
+        "bottom": 438,
+        "tiny": [],
+        "bad": 0
+      },
+      "posts": 5,
+      "kci_calls": [
+        "citing",
+        "references"
+      ],
+      "errors": [],
+      "issues": [],
+      "blocked": 0
+    }
+  ]
+}

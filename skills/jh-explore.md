@@ -5,6 +5,10 @@ description: 특정 논문에서 관련 논문 그래프를 탐색한다. 인용
 
 # /jh:explore
 
+KCI 논문 ID가 있고 `trace_kci_citations`를 사용할 수 있으면 북마크 없이 조회한다. 후속 연구는 `direction="citing"`, 참고문헌은 `direction="references"`로 요청한다. 특정 주제는 `query`에 짧은 키워드를 넣는다. 기본은 DOI 매칭이다. 직접 인용과 두 단계로 연결된 후보를 별도로 표시한다. 제목이나 초록에서 찾은 표현만으로 방법의 채택·개선·반박을 주장하지 않는다. 색인 장애나 시간 초과는 검색 실패로 알린다.
+
+KCI 결과에 `direct_pool_truncated=true` 또는 `stop_reason=candidate_limit`이 있으면 확인한 범위만 설명한다. 검색어와 일치하는 결과가 없을 때도 나머지 연결에 같은 논문이 없는지까지는 알 수 없다.
+
 ## 실행 순서
 
 1. **앵커 선정**

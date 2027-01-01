@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.13 — 2027-01-01
+
+- Add optional public graph search and KCI citation tracing for authenticated
+  servers advertising the `graph_agentic` capability. Validate excerpts,
+  directed paths and source references before returning results.
+- Allow callers to request a checked same-table baseline when a comparison is
+  withheld. Keep the original judgment and return the alternative separately.
+
 ## v0.1.12 — 2027-01-01
 
 - Add five capability-gated tools for research proposals, experiments, retrieval

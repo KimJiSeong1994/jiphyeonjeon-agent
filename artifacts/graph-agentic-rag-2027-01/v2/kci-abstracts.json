@@ -1,0 +1,72 @@
+{
+  "languages": {
+    "en": {
+      "abstract": {
+        "n": 1801,
+        "p95_ms": 0.76596
+      },
+      "counts": {
+        "evaluated": 1801,
+        "first_after_500": 228,
+        "first_crosses_cut": 4,
+        "full_hit": 1379,
+        "full_miss": 422,
+        "losses": 3,
+        "missing_or_other_script": 147,
+        "no_unique_title_term": 52,
+        "prefix_cut_false_hit": 0,
+        "prefix_hit": 1147,
+        "prefix_missed": 232,
+        "v2_hit": 1375,
+        "v2_invalid_locator": 0,
+        "v2_late_recovered": 227,
+        "v2_missed": 4,
+        "v2_nonmatching_excerpt": 0,
+        "wins": 231
+      },
+      "first_sentence": {
+        "n": 1793,
+        "p95_ms": 0.12079
+      }
+    },
+    "ko": {
+      "abstract": {
+        "n": 950,
+        "p95_ms": 0.57325
+      },
+      "counts": {
+        "evaluated": 950,
+        "first_after_500": 42,
+        "first_crosses_cut": 1,
+        "full_hit": 578,
+        "full_miss": 372,
+        "losses": 14,
+        "missing_or_other_script": 505,
+        "no_unique_title_term": 545,
+        "prefix_cut_false_hit": 0,
+        "prefix_hit": 535,
+        "prefix_missed": 43,
+        "standalone_or_particle_hit": 561,
+        "v2_hit": 561,
+        "v2_invalid_locator": 0,
+        "v2_late_recovered": 39,
+        "v2_missed": 17,
+        "v2_nonmatching_excerpt": 0,
+        "v2_standalone_or_particle_hit": 561,
+        "wins": 40
+      },
+      "first_sentence": {
+        "n": 948,
+        "p95_ms": 0.09771
+      }
+    }
+  },
+  "latency": "nearest-rank local evidence_for only, excluding SQL, network and model. First sentence uses punctuation.",
+  "locators_valid": true,
+  "oracle": "Korean substring and English word boundaries, case insensitive on intact source",
+  "requested": 2000,
+  "sampled_articles": 2000,
+  "sampling": "distinct successors of equal-width rowid midpoints; not a uniform random sample",
+  "scope": "local_kci_lexical_coverage_only",
+  "title_query": "first longest singleton token not used previously in that language, no abstract access"
+}

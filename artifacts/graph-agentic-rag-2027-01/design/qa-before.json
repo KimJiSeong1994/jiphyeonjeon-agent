@@ -1,0 +1,420 @@
+{
+  "passed": 0,
+  "total": 4,
+  "reports": [
+    {
+      "device": "320x568",
+      "theme": "light",
+      "first_focus": "BUTTON",
+      "composer": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 99,
+        "bottom": 469,
+        "tiny": [],
+        "bad": 0
+      },
+      "held": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 34,
+        "bottom": 534,
+        "tiny": [],
+        "bad": 0
+      },
+      "edit_available": false,
+      "first_quote_y": 699,
+      "expanded": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 34,
+        "bottom": 534,
+        "tiny": [],
+        "bad": 0
+      },
+      "closer_y_after_scroll": -2247,
+      "normal": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 34,
+        "bottom": 534,
+        "tiny": [],
+        "bad": 0
+      },
+      "empty": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 34,
+        "bottom": 534,
+        "tiny": [],
+        "bad": 0
+      },
+      "error": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 66,
+        "bottom": 502,
+        "tiny": [],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 78,
+        "bottom": 490,
+        "tiny": [],
+        "bad": 0
+      },
+      "kci": [
+        "citing",
+        "references"
+      ],
+      "posts": 5,
+      "errors": [],
+      "issues": [
+        "expanded: close control offscreen after scroll",
+        "edit: focus not restored",
+        "normal: focus not restored",
+        "empty: focus not restored",
+        "error: focus not restored",
+        "pending: focus not restored"
+      ],
+      "blocked": 0
+    },
+    {
+      "device": "1440x900",
+      "theme": "light",
+      "first_focus": "BUTTON",
+      "composer": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 286,
+        "bottom": 614,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "held": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 54,
+        "bottom": 846,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "edit_available": false,
+      "first_quote_y": 619,
+      "expanded": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 54,
+        "bottom": 846,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "closer_y_after_scroll": -1166,
+      "normal": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 80,
+        "bottom": 820,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "empty": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 227,
+        "bottom": 673,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "error": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 265,
+        "bottom": 635,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 265,
+        "bottom": 635,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "kci": [
+        "citing",
+        "references"
+      ],
+      "posts": 5,
+      "errors": [],
+      "issues": [
+        "expanded: close control offscreen after scroll",
+        "edit: focus not restored",
+        "normal: focus not restored",
+        "empty: focus not restored",
+        "error: focus not restored",
+        "pending: focus not restored"
+      ],
+      "blocked": 0
+    },
+    {
+      "device": "320x568",
+      "theme": "dark",
+      "first_focus": "BUTTON",
+      "composer": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 99,
+        "bottom": 469,
+        "tiny": [],
+        "bad": 0
+      },
+      "held": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 34,
+        "bottom": 534,
+        "tiny": [],
+        "bad": 0
+      },
+      "edit_available": false,
+      "first_quote_y": 699,
+      "expanded": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 34,
+        "bottom": 534,
+        "tiny": [],
+        "bad": 0
+      },
+      "closer_y_after_scroll": -2247,
+      "normal": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 34,
+        "bottom": 534,
+        "tiny": [],
+        "bad": 0
+      },
+      "empty": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 34,
+        "bottom": 534,
+        "tiny": [],
+        "bad": 0
+      },
+      "error": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 66,
+        "bottom": 502,
+        "tiny": [],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 320,
+        "overflow": 0,
+        "x": 17,
+        "end": 303,
+        "top": 78,
+        "bottom": 490,
+        "tiny": [],
+        "bad": 0
+      },
+      "kci": [
+        "citing",
+        "references"
+      ],
+      "posts": 5,
+      "errors": [],
+      "issues": [
+        "expanded: close control offscreen after scroll",
+        "edit: focus not restored",
+        "normal: focus not restored",
+        "empty: focus not restored",
+        "error: focus not restored",
+        "pending: focus not restored"
+      ],
+      "blocked": 0
+    },
+    {
+      "device": "1440x900",
+      "theme": "dark",
+      "first_focus": "BUTTON",
+      "composer": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 286,
+        "bottom": 614,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "held": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 54,
+        "bottom": 846,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "edit_available": false,
+      "first_quote_y": 619,
+      "expanded": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 54,
+        "bottom": 846,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "closer_y_after_scroll": -1166,
+      "normal": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 80,
+        "bottom": 820,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "empty": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 227,
+        "bottom": 673,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "error": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 265,
+        "bottom": 635,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "pending": {
+        "doc": 1440,
+        "overflow": 0,
+        "x": 420,
+        "end": 1020,
+        "top": 265,
+        "bottom": 635,
+        "tiny": [
+          "닫기",
+          "질문 전송 및 탐색"
+        ],
+        "bad": 0
+      },
+      "kci": [
+        "citing",
+        "references"
+      ],
+      "posts": 5,
+      "errors": [],
+      "issues": [
+        "expanded: close control offscreen after scroll",
+        "edit: focus not restored",
+        "normal: focus not restored",
+        "empty: focus not restored",
+        "error: focus not restored",
+        "pending: focus not restored"
+      ],
+      "blocked": 0
+    }
+  ]
+}

@@ -95,6 +95,19 @@ REQUIRED_OPERATIONS: tuple[OperationRequirement, ...] = (
 )
 
 
+GRAPH_OPERATIONS = (
+    OperationRequirement(
+        "post",
+        "/api/search/kci-citations",
+        request_fields=frozenset({"kci_id", "query", "direction", "limit", "max_hops", "doi_only"}),
+    ),
+    OperationRequirement(
+        "post",
+        "/api/deep-search",
+        request_fields=frozenset({"query", "max_results", "graph_agentic", "save_papers"}),
+    ),
+)
+
 _WORKSPACE = "/api/me/research-projects/{project_id}/workspace"
 WORKSPACE_OPERATIONS = (
     OperationRequirement("get", _WORKSPACE),
@@ -207,6 +220,8 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
     # Legacy servers omit project_evidence entirely. If a workspace is exposed,
     # it must support the complete read, select and revision-checked write flow.
     operations = REQUIRED_OPERATIONS
+    if GRAPH_OPERATIONS[0].path in paths:
+        operations += GRAPH_OPERATIONS
     has_benchmarks = RESEARCH_BENCHMARKS.path in paths
     has_runs = has_benchmarks or RESEARCH_RUNS.path in paths
     has_logic = RESEARCH_LOGIC.path in paths

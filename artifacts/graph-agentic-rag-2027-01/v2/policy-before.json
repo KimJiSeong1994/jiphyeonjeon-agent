@@ -1,0 +1,124 @@
+{
+  "answerable": 5,
+  "arms": {
+    "A": {
+      "abstained": 6,
+      "answered": 2,
+      "candidates": 7,
+      "correct": 3,
+      "correct_abstentions": 2,
+      "evidence_items": 7,
+      "failed": 1,
+      "false_answers": 1,
+      "graph_calls": 0,
+      "planner_calls": 0,
+      "retrieval_calls": 18,
+      "samples": 9,
+      "selector_calls": 7,
+      "stops": {
+        "no_progress": 2,
+        "planner_stop": 7
+      },
+      "unbacked": 0,
+      "with_evidence": 7
+    },
+    "B": {
+      "abstained": 4,
+      "answered": 4,
+      "candidates": 19,
+      "correct": 5,
+      "correct_abstentions": 2,
+      "evidence_items": 19,
+      "failed": 1,
+      "false_answers": 1,
+      "graph_calls": 13,
+      "planner_calls": 0,
+      "retrieval_calls": 22,
+      "samples": 9,
+      "selector_calls": 7,
+      "stops": {
+        "insufficient_evidence": 2,
+        "repeat": 1,
+        "turn_limit": 6
+      },
+      "unbacked": 0,
+      "with_evidence": 7
+    },
+    "C": {
+      "abstained": 5,
+      "answered": 3,
+      "candidates": 8,
+      "correct": 4,
+      "correct_abstentions": 2,
+      "evidence_items": 8,
+      "failed": 1,
+      "false_answers": 1,
+      "graph_calls": 0,
+      "planner_calls": 10,
+      "retrieval_calls": 10,
+      "samples": 9,
+      "selector_calls": 7,
+      "stops": {
+        "insufficient_evidence": 2,
+        "planner_stop": 6,
+        "repeat": 1
+      },
+      "unbacked": 0,
+      "with_evidence": 7
+    },
+    "D": {
+      "abstained": 3,
+      "answered": 5,
+      "candidates": 11,
+      "correct": 6,
+      "correct_abstentions": 2,
+      "evidence_items": 11,
+      "failed": 1,
+      "false_answers": 1,
+      "graph_calls": 3,
+      "planner_calls": 12,
+      "retrieval_calls": 13,
+      "samples": 9,
+      "selector_calls": 7,
+      "stops": {
+        "insufficient_evidence": 2,
+        "planner_stop": 5,
+        "repeat": 1,
+        "turn_limit": 1
+      },
+      "unbacked": 0,
+      "with_evidence": 7
+    }
+  },
+  "budget": {
+    "additions": 15,
+    "evidence": 6,
+    "seeds": 10,
+    "turns": 3
+  },
+  "paired": {
+    "D-A": {
+      "losses": 0,
+      "ties": 6,
+      "wins": 3
+    },
+    "D-B": {
+      "losses": 1,
+      "ties": 6,
+      "wins": 2
+    },
+    "D-C": {
+      "losses": 0,
+      "ties": 7,
+      "wins": 2
+    }
+  },
+  "policies": {
+    "A": "fixed_text",
+    "B": "fixed_citing",
+    "C": "scripted_text",
+    "D": "scripted_graph"
+  },
+  "samples": 9,
+  "scope": "offline_scripted_behavior_only"
+}
