@@ -247,6 +247,62 @@ async def _exercise_workspace(api, token, author, reader, pid, sid):
     print("PASS: stdio project evidence, note, decision snapshot, account and revision isolation")
 
 
+async def _exercise_web_experiment(api, token, author, pid):
+    """A web-owned run survives an unrelated MCP edit and freezes on an explicit decision."""
+    root = f"/api/me/research-projects/{pid}/workspace"
+    headers = {"Authorization": f"Bearer {token}"}
+    get = "get_project_workspace"
+    project = {"project_id": pid}
+    initial = await _call(author, get, **project, include_excerpts=True)
+    refs = [{k: row[k] for k in ("kind", "id", "key")} for row in initial["cards"]]
+    experiment = {
+        "candidate": "Web-only run B",
+        "metric": "Recall",
+        "unit": "%",
+        "direction": "higher",
+        "minimum_gain": "1.50",
+        "repetitions": 2,
+        "runs": [{"baseline": "66.10", "candidate": "68.245"}],
+        "source_keys": [r["key"] for r in refs],
+    }
+    payload = {
+        **{k: initial[k] for k in ("hypothesis", "baseline", "controls", "success_criteria")},
+        "document_ids": [],
+        "cards": [
+            {**ref, "note": c["note"]} for ref, c in zip(refs, initial["cards"], strict=True)
+        ],
+        "experiment": experiment,
+    }
+    updated = await api.put(
+        root, headers=headers, params={"revision": initial["revision"]}, json=payload
+    )
+    updated.raise_for_status()
+    state = await _call(author, get, **project, include_excerpts=True)
+    assert state["experiment"] == experiment
+    assert "experiment" not in state["decisions"][0]
+    save = "save_project_evidence"
+    change = await _call(
+        author,
+        save,
+        **project,
+        revision=state["revision"],
+        confirm=True,
+        controls="Confirm cost and latency",
+    )
+    decision = {"status": "deferred", "text": "Wait for the second run", "evidence": refs}
+    await _call(
+        author, save, **project, revision=change["revision"], confirm=True, decision=decision
+    )
+    full = await _call(author, get, **project, include_excerpts=True)
+    assert full["experiment"] == full["decisions"][-1]["experiment"] == experiment
+    assert full["decisions"][-1]["plan"]["controls"] == "Confirm cost and latency"
+    assert full["decisions"][:-1] == initial["decisions"]
+    assert full == (await api.get(root, headers=headers)).json()
+    metadata = await _call(author, get, **project)
+    assert not any(s in json.dumps(metadata) for s in ("experiment", "Web-only run B", "68.245"))
+    print("PASS: web experiment, private MCP read, edit without replay and decision snapshot")
+
+
 async def _exercise(tmp_path, port, sid, password, python):
     url = f"http://127.0.0.1:{port}"
     async with httpx.AsyncClient(
@@ -384,6 +440,10 @@ async def _exercise(tmp_path, port, sid, password, python):
                     if child.returncode is None:
                         child.terminate()
                         await child.wait()
+            if has_workspace:
+                schema = (await api.get("/openapi.json")).json()
+                if "experiment" in schema["components"]["schemas"]["Notebook"]["properties"]:
+                    await _exercise_web_experiment(api, tokens[0], author, pid)
             print(
                 f"PASS: {len(tools)} tools, 2 logins, PDF evidence, guarded comparison, "
                 "offline index, account isolation, concurrent writers and read-back"

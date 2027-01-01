@@ -234,3 +234,80 @@ async def test_bad_private_payload_shape_is_not_copied_into_an_error():
     with pytest.raises(ToolError) as exc:
         await build().call_tool(READ, {"project_id": "project1"})
     assert "secret" not in str(exc.value)
+
+
+EXPERIMENT = {
+    "candidate": "prototype-alpha",
+    "metric": "first token latency",
+    "unit": "ms",
+    "direction": "lower",
+    "minimum_gain": "8.002",
+    "repetitions": 2,
+    "runs": [{"baseline": "124.567", "candidate": "110.020"}],
+    "source_keys": [],
+}
+
+
+@respx.mock
+async def test_experiment_inputs_and_history_are_strictly_opt_in():
+    mcp = build()
+    old = {**STATE["decisions"][0], "experiment": {**EXPERIMENT, "candidate": "earlier"}}
+    workspace = {**STATE, "experiment": EXPERIMENT, "decisions": [old]}
+    route = respx.get(BASE).respond(json=workspace)
+    summary = (await mcp.call_tool(READ, {"project_id": "project1"}))[1]
+    assert "experiment" not in summary and "experiment" not in summary["decisions"][0]
+    for value in ("earlier", "prototype-alpha", "124.567", "first token latency"):
+        assert value not in json.dumps(summary)
+    detail = (await mcp.call_tool(READ, {"project_id": "project1", "include_excerpts": True}))[1]
+    assert detail == workspace
+    route.respond(json={**workspace, "experiment": {**EXPERIMENT, "repetitions": True}})
+    with pytest.raises(ToolError) as error:
+        await mcp.call_tool(READ, {"project_id": "project1"})
+    assert "prototype-alpha" not in str(error.value)
+
+
+@respx.mock
+async def test_workspace_edits_preserve_plan_and_historical_run_inputs_without_replaying_them():
+    old = {**STATE["decisions"][0], "experiment": {**EXPERIMENT, "candidate": "earlier"}}
+    workspace = {**STATE, "experiment": EXPERIMENT, "decisions": [old]}
+    respx.get(BASE).respond(json=workspace)
+    expected = {**workspace, "revision": 4, "baseline": "revised"}
+    put = respx.put(BASE + "?revision=3").respond(json=expected)
+    mcp = build()
+    args = {**SAVE_ARGS, "baseline": "revised"}
+    result = (await mcp.call_tool(SAVE, args))[1]
+    assert result["revision"] == 4 and "experiment" not in result
+    body = json.loads(put.calls.last.request.content)
+    assert "experiment" not in body and "decisions" not in body
+    assert "prototype-alpha" not in json.dumps(body)
+    for change in [
+        {"experiment": None},
+        {"experiment": {**EXPERIMENT, "runs": []}},
+        {"decisions": [{**old, "experiment": EXPERIMENT}]},
+    ]:
+        put.respond(json={**expected, **change})
+        with pytest.raises(ToolError):
+            await mcp.call_tool(SAVE, args)
+
+
+@respx.mock
+@pytest.mark.parametrize("mode", ["manual", "bound", "unrelated"])
+async def test_new_decision_checks_the_matching_experiment_snapshot(mode):
+    second = {**REF, "key": "b" * 64}
+    card = {**second, "title": "two", "note": "", "passage": {**PASSAGE, "key": second["key"]}}
+    design = {**EXPERIMENT, "source_keys": [] if mode == "manual" else [REF["key"], second["key"]]}
+    workspace = {**STATE, "experiment": design, "cards": [CARD, card]}
+    respx.get(BASE).respond(json=workspace)
+    decision = {**DECISION, "evidence": [REF, second] if mode == "bound" else [REF]}
+    record = {**decision, "created_at": "2027-01-01T04:00:00Z", "plan": PLAN}
+    snapshot = {} if mode == "unrelated" else {"experiment": design}
+    reply = {**workspace, "revision": 4, "decisions": [*STATE["decisions"], {**record, **snapshot}]}
+    put = respx.put(BASE + "?revision=3").respond(json=reply)
+    mcp = build()
+    args = {**SAVE_ARGS, "decision": decision}
+    assert (await mcp.call_tool(SAVE, args))[1]["decision_count"] == 2
+    assert b'"experiment":' not in put.calls.last.request.content
+    wrong = {} if mode != "unrelated" else {"experiment": design}
+    put.respond(json={**reply, "decisions": [*STATE["decisions"], {**record, **wrong}]})
+    with pytest.raises(ToolError):
+        await mcp.call_tool(SAVE, args)
