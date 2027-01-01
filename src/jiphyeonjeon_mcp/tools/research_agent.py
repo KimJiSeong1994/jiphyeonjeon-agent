@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from fractions import Fraction
 from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
@@ -11,8 +12,10 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from jiphyeonjeon_mcp.capability import ServerCapabilities
+from jiphyeonjeon_mcp.measurements import measurement
 from jiphyeonjeon_mcp.tools import ClientFactory
 from jiphyeonjeon_mcp.tools.projects import Label
+from jiphyeonjeon_mcp.tools.research_receipts import Replay, relative_display
 from jiphyeonjeon_mcp.tools.workspace import _KEY, _Experiment, _path
 
 _Revision = Annotated[int, Field(strict=True, ge=0, le=2**53 - 1)]
@@ -37,6 +40,23 @@ class _Listing(BaseModel):
     proposals: list[_Proposal]
 
 
+class _Control(BaseModel):
+    model_config = ConfigDict(strict=True, hide_input_in_errors=True)
+    key: str
+    label: str
+    left: str
+    right: str
+    status: Literal["match", "missing", "mismatch"]
+
+
+class _Location(BaseModel):
+    model_config = ConfigDict(strict=True, hide_input_in_errors=True)
+    table: str | None = None
+    page: int | None = None
+    row: str | None = None
+    column: str | None = None
+
+
 class _Pair(BaseModel):
     model_config = ConfigDict(strict=True, hide_input_in_errors=True)
     status: Literal["conditional", "hold"]
@@ -46,6 +66,9 @@ class _Pair(BaseModel):
     metric: str
     delta: str | None
     relative: str | None
+    baseline: str
+    candidate: str
+    control_rows: list[_Control] = Field(default_factory=list, alias="controlRows")
 
 
 class _Plan(BaseModel):
@@ -74,18 +97,16 @@ class _Review(BaseModel):
     plan: _Plan
     advice: _Advice
     can_apply: bool
+    checks: list[str] = Field(default_factory=list)
+    locations: list[_Location] = Field(default_factory=list)
 
 
 def _validate(proposal: _Proposal) -> _Review | None:
     datetime.fromisoformat(proposal.created_at)
     if proposal.kind == "replay":
-        result = proposal.details.get("result")
-        if not isinstance(result, dict) or result.get("verdict") not in (
-            "pending",
-            "met",
-            "missed",
-        ):
-            raise ValueError(_UNVERIFIED)
+        replay = Replay.model_validate(proposal.details)
+        replay.result.check()
+        proposal.details = replay.model_dump(exclude_unset=True)
         return None
     review = _Review.model_validate(proposal.details)
     experiment = review.plan.experiment
@@ -109,6 +130,21 @@ def _validate(proposal: _Proposal) -> _Review | None:
             or pair.metric[:120] != experiment.metric
         ):
             raise ValueError(_UNVERIFIED)
+        a, unit_a = measurement(pair.baseline, "")
+        b, unit_b = measurement(pair.candidate, "")
+        delta, delta_unit = measurement(pair.delta, "")
+        if (
+            a is None
+            or b is None
+            or delta is None
+            or unit_a != pair.unit
+            or unit_b != pair.unit
+            or delta_unit != ("%p" if pair.unit == "%" else pair.unit)
+            or Fraction(b) - Fraction(a) != Fraction(delta)
+            or pair.relative != (None if pair.unit in ("%p", "score") else relative_display(a, b))
+            or any(row.status != "match" for row in pair.control_rows)
+        ):
+            raise ValueError(_UNVERIFIED)
     elif (
         not pair.reason
         or pair.delta is not None
@@ -119,6 +155,7 @@ def _validate(proposal: _Proposal) -> _Review | None:
         or experiment.metric
     ):
         raise ValueError(_UNVERIFIED)
+    proposal.details = review.model_dump(exclude_unset=True, by_alias=True)
     return review
 
 
@@ -145,7 +182,10 @@ def register(
             if len({p.id for p in listing.proposals}) != len(listing.proposals):
                 raise ValueError(_UNVERIFIED)
             for proposal in listing.proposals:
-                _validate(proposal)
+                if include_details:
+                    _validate(proposal)
+                else:
+                    datetime.fromisoformat(proposal.created_at)
         except (McpError, ValueError):
             # The backend's HTTP detail and validation errors can contain private input values.
             raise ValueError(

@@ -44,6 +44,7 @@ def test_contract_gate_detects_renamed_request_field_through_ref() -> None:
 def test_workspace_is_optional_but_must_offer_a_complete_contract() -> None:
     document = _fixture()
     path = "/api/me/research-projects/{project_id}/workspace"
+    del document["paths"][path + "/agent/logic/check"]
     del document["paths"][path + "/agent/benchmarks"]
     del document["paths"][path + "/agent/runs"]
     del document["paths"][path + "/agent"]
@@ -63,6 +64,7 @@ def test_workspace_is_optional_but_must_offer_a_complete_contract() -> None:
 def test_optional_proposals_need_a_full_workspace_and_fixed_approval_boundary() -> None:
     path = "/api/me/research-projects/{project_id}/workspace"
     document = _fixture()
+    del document["paths"][path + "/agent/logic/check"]
     del document["paths"][path + "/agent/benchmarks"]
     del document["paths"][path + "/agent/runs"]
     del document["paths"][path + "/agent"]
@@ -118,3 +120,25 @@ def test_optional_benchmark_monitor_requires_an_existing_readable_experiment_con
     assert validate_openapi_contract(document) == [f"missing operation: GET {path}/benchmarks"]
     del document["paths"][path + "/benchmarks"]
     assert validate_openapi_contract(document) == []
+
+
+def test_optional_logic_reads_an_agent_without_requiring_search_execution() -> None:
+    root = "/api/me/research-projects/{project_id}/workspace/agent"
+    document = _fixture()
+    del document["paths"][root + "/benchmarks"]
+    del document["paths"][root + "/runs"]
+    assert validate_openapi_contract(document) == []
+    del document["components"]["schemas"]["ArgumentRequest"]["properties"]["revision"]
+    assert validate_openapi_contract(document) == [
+        f"POST {root}/logic/check request schema missing fields: revision"
+    ]
+    del document["paths"][root + "/logic/check"]
+    assert validate_openapi_contract(document) == []
+
+
+def test_logic_contract_follows_the_imported_revision_model_only() -> None:
+    agent = ast.parse("class Versioned(BaseModel):\n    revision: int\n")
+    statement = "class ArgumentRequest(Versioned):\n    title: str\n"
+    assert _model_fields(ast.parse(statement), "ArgumentRequest", agent=agent) == {"title"}
+    logic = ast.parse("from .research_agent import Versioned\n" + statement)
+    assert _model_fields(logic, "ArgumentRequest", agent=agent) == {"title", "revision"}

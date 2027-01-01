@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from jiphyeonjeon_mcp.capability import ServerCapabilities
 from jiphyeonjeon_mcp.tools import ClientFactory
 from jiphyeonjeon_mcp.tools.projects import Label
+from jiphyeonjeon_mcp.tools.research_receipts import checked_summary
 from jiphyeonjeon_mcp.tools.workspace import _path
 
 
@@ -41,6 +42,7 @@ class _Benchmark(_Run):
 class _Providers(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
     minilm: bool
+    e5: bool = False
     embedding: dict[str, Any]
 
 
@@ -57,7 +59,15 @@ def _visible_records(records: Sequence[_Run], include_details: bool) -> list[dic
         datetime.fromisoformat(run.created_at)
         datetime.fromisoformat(run.updated_at)
     public = {"id", "revision", "status", "created_at", "updated_at"}
-    return [r.model_dump(include=None if include_details else public) for r in records]
+    result = []
+    for r in records:
+        row = r.model_dump(include=public)
+        if include_details:
+            row["details"] = checked_summary(
+                r.details, r.status, measured=isinstance(r, _Benchmark)
+            )
+        result.append(row)
+    return result
 
 
 def register(
@@ -82,7 +92,7 @@ def register(
                 raw = await client.get_json(path, operation="read project experiments")
             listing = _Listing.model_validate(raw)
             return {"runs": _visible_records(listing.runs, include_details)}
-        except (McpError, ValueError):
+        except (McpError, ValueError, ArithmeticError):
             raise ValueError(
                 "실험 실행 기록을 읽을 수 없습니다. 로그인과 프로젝트를 확인하세요."
             ) from None
@@ -106,7 +116,7 @@ def register(
             records = _Benchmarks.model_validate(raw).benchmarks
             # Provider configuration belongs to the web execution form only.
             return {"benchmarks": _visible_records(records, include_details)}
-        except (McpError, ValueError):
+        except (McpError, ValueError, ArithmeticError):
             raise ValueError(
                 "검색 실측 기록을 읽을 수 없습니다. 로그인과 프로젝트를 확인하세요."
             ) from None

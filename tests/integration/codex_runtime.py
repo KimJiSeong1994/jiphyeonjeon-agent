@@ -18,6 +18,7 @@ async def exercise_codex(
     has_agent=False,
     has_runs=False,
     has_benchmarks=False,
+    has_logic=False,
 ):
     home = tmp_path / "codex user"
     codex_home = home / ".codex"
@@ -56,6 +57,7 @@ async def exercise_codex(
                 has_agent,
                 has_runs,
                 has_benchmarks,
+                has_logic,
             )
         finally:
             server.stdin.close()
@@ -67,7 +69,7 @@ async def exercise_codex(
 
 
 async def _exercise_server(
-    proc, home, offline, session_id, has_workspace, has_agent, has_runs, has_benchmarks
+    proc, home, offline, session_id, has_workspace, has_agent, has_runs, has_benchmarks, has_logic
 ):
     seq = 0
 
@@ -143,11 +145,13 @@ async def _exercise_server(
         print("PASS: Codex offline discovery and metric comparison")
     else:
         assert (
-            len(tools) == 19 + 3 * has_workspace + 2 * has_agent + has_runs + has_benchmarks
+            len(tools)
+            == 19 + 3 * has_workspace + 2 * has_agent + has_runs + has_benchmarks + has_logic
             and "search_papers" in tools
         )
         assert ("get_project_experiments" in tools) == has_runs
         assert ("get_project_benchmarks" in tools) == has_benchmarks
+        assert ("check_project_argument" in tools) == has_logic
         if has_agent:
             assert {"get_project_proposals", "propose_project_experiment"} <= tools
         if has_workspace:

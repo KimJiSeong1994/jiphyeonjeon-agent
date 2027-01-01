@@ -138,6 +138,13 @@ RESEARCH_AGENT_OPERATIONS = (
 
 RESEARCH_RUNS = OperationRequirement("get", _WORKSPACE + "/agent/runs")
 RESEARCH_BENCHMARKS = OperationRequirement("get", _WORKSPACE + "/agent/benchmarks")
+RESEARCH_LOGIC = OperationRequirement(
+    "post",
+    _WORKSPACE + "/agent/logic/check",
+    request_fields=frozenset(
+        {"revision", "title", "labels", "premises", "conclusion", "benchmark_id"}
+    ),
+)
 
 
 def _resolve_schema(document: dict[str, Any], schema: Any) -> dict[str, Any]:
@@ -202,7 +209,8 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
     operations = REQUIRED_OPERATIONS
     has_benchmarks = RESEARCH_BENCHMARKS.path in paths
     has_runs = has_benchmarks or RESEARCH_RUNS.path in paths
-    has_agent = has_runs or any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
+    has_logic = RESEARCH_LOGIC.path in paths
+    has_agent = has_logic or has_runs or any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
     if has_agent or any(req.path in paths for req in WORKSPACE_OPERATIONS):
         operations += WORKSPACE_OPERATIONS
     if has_agent:
@@ -211,6 +219,8 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
         operations += (RESEARCH_RUNS,)
     if has_benchmarks:
         operations += (RESEARCH_BENCHMARKS,)
+    if has_logic:
+        operations += (RESEARCH_LOGIC,)
 
     for requirement in operations:
         path_item = paths.get(requirement.path)

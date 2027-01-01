@@ -177,6 +177,7 @@ WORKSPACE_TOOLS = {"get_project_workspace", "query_project_evidence", "save_proj
 AGENT_TOOLS = {"get_project_proposals", "propose_project_experiment"}
 RUN_TOOLS = {"get_project_experiments"}
 BENCHMARK_TOOLS = {"get_project_benchmarks"}
+LOGIC_TOOLS = {"check_project_argument"}
 
 
 async def _exercise_workspace(api, token, author, reader, pid, sid):
@@ -478,10 +479,76 @@ async def _exercise_benchmarks(api, token, author, reader, pid):
     details = await _call(author, name, project_id=pid, include_details=True)
     assert set(details) == {"benchmarks"} and len(details["benchmarks"]) == 1
     assert "private-alpine" not in json.dumps(details) and "bench-a" not in json.dumps(details)
-    assert details["benchmarks"][0]["details"]["program"]["title"] == body["program"]["title"]
+    receipt = details["benchmarks"][0]["details"]
+    assert receipt["program"]["title"] == body["program"]["title"]
+    result = receipt["result"]
+    assert result["count"] == receipt["completed_pairs"] == 2
+    assert result["baseline_correct"] == result["candidate_correct"] == 2
+    assert result["wins"] == result["losses"] == 0 and result["p_value"] == 1
+    assert result["verdict"] != "supported"
+    if "audit" in result:
+        audit = result["audit"]
+        assert audit["by_outcome"] == {"both": 2, "win": 0, "loss": 0, "neither": 0}
+        assert audit["retrieved"] + audit["missed_shortlist"] == 2
+        assert "rows" not in audit and "queries" not in details
     denied = await reader.call_tool(name, {"project_id": pid, "include_details": True})
     assert denied.isError and body["program"]["title"] not in str(denied.content)
     print("PASS: local measured retrieval and private read-only benchmark discovery")
+    return benchmark["id"]
+
+
+async def _exercise_logic(author, reader, pid, benchmark_id):
+    name = "check_project_argument"
+    request = {
+        "project_id": pid,
+        "revision": 0,
+        "title": "private logic check",
+        "labels": {"A": "private premise", "B": "private claim"},
+        "premises": ["A", "A -> B"],
+        "conclusion": "B",
+    }
+    before = await _call(author, "get_project_workspace", project_id=pid)
+    for statements, status in [
+        (["A", "A -> B"], "entailed"),
+        (["!B"], "refuted"),
+        (["A"], "undetermined"),
+        (["A", "!A"], "inconsistent"),
+    ]:
+        answer = await _call(author, name, **{**request, "premises": statements})
+        assert answer["status"] == status and "source" not in answer
+        assert answer["lean_status"] == (
+            "verified" if os.getenv("JH_TEST_LEAN_BIN") else "unavailable"
+        )
+        if status == "undetermined":
+            assert answer["witness"]["B"] and not answer["counterexample"]["B"]
+    if benchmark_id:
+        # Our paired fixture got no additional answers correct. Its one-point target fails.
+        bound = await _call(
+            author,
+            name,
+            **{
+                **request,
+                "benchmark_id": benchmark_id,
+                "labels": {},
+                "premises": [],
+                "conclusion": "A",
+            },
+        )
+        assert bound["status"] == "refuted" and not bound["counterexample"]["A"]
+        assert len(bound["facts"]) in (4, 5) and "source" not in bound
+        assert bound["lean_status"] == (
+            "verified" if os.getenv("JH_TEST_LEAN_BIN") else "unavailable"
+        )
+    denied = await reader.call_tool(name, request)
+    assert denied.isError and "private" not in str(denied.content)
+    stale = await author.call_tool(name, {**request, "revision": 1})
+    assert stale.isError and "private" not in str(stale.content)
+    assert (await author.call_tool(name, {**request, "source": "private"})).isError
+    assert await _call(author, "get_project_workspace", project_id=pid) == before
+    print(
+        "PASS: read-only formal review with four statuses, owner isolation and Lean",
+        answer["lean_status"],
+    )
 
 
 async def _exercise(tmp_path, port, sid, password, python):
@@ -501,18 +568,38 @@ async def _exercise(tmp_path, port, sid, password, python):
         has_agent = has_workspace and "research_agent" in capabilities
         has_runs = has_agent and "research_search" in capabilities
         has_benchmarks = has_runs and "research_validation" in capabilities
+        has_logic = has_agent and "research_logic" in capabilities
         if os.getenv("JH_TEST_CODEX") == "1":
             from tests.integration.codex_runtime import exercise_codex
 
             await exercise_codex(
-                tmp_path, url, tokens[0], sid, has_workspace, has_agent, has_runs, has_benchmarks
+                tmp_path,
+                url,
+                tokens[0],
+                sid,
+                has_workspace,
+                has_agent,
+                has_runs,
+                has_benchmarks,
+                has_logic,
             )
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
             _stdio(tmp_path, url, tokens[1]) as reader,
         ):
             tools = {t.name for t in (await author.list_tools()).tools}
-            assert len(tools - WORKSPACE_TOOLS - AGENT_TOOLS - RUN_TOOLS - BENCHMARK_TOOLS) == 19
+            assert (
+                len(
+                    tools
+                    - WORKSPACE_TOOLS
+                    - AGENT_TOOLS
+                    - RUN_TOOLS
+                    - BENCHMARK_TOOLS
+                    - LOGIC_TOOLS
+                )
+                == 19
+            )
+            assert tools & LOGIC_TOOLS == (LOGIC_TOOLS if has_logic else set())
             assert tools & BENCHMARK_TOOLS == (BENCHMARK_TOOLS if has_benchmarks else set())
             assert tools & RUN_TOOLS == (RUN_TOOLS if has_runs else set())
             assert tools & AGENT_TOOLS == (AGENT_TOOLS if has_agent else set())
@@ -583,8 +670,11 @@ async def _exercise(tmp_path, port, sid, password, python):
             )
             pid = created["id"]
             assert created["revision"] == 1
+            benchmark_id = None
             if has_benchmarks:
-                await _exercise_benchmarks(api, tokens[0], author, reader, pid)
+                benchmark_id = await _exercise_benchmarks(api, tokens[0], author, reader, pid)
+            if has_logic:
+                await _exercise_logic(author, reader, pid, benchmark_id)
             if has_runs:
                 await _exercise_experiments(api, tokens[0], author, reader, pid)
             if has_workspace:
@@ -665,6 +755,8 @@ def local_backend(tmp_path):
         "HF_HUB_OFFLINE": "1",
         "TRANSFORMERS_OFFLINE": "1",
     }
+    if binary := os.getenv("JH_TEST_LEAN_BIN"):
+        env["RESEARCH_LEAN_BIN"] = binary
     with (tmp_path / "server.log").open("w") as log:
         proc = subprocess.Popen(
             [str(python), "-B", str(Path(__file__).with_name("decision_server.py"))],

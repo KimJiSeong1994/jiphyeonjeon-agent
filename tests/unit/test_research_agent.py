@@ -48,6 +48,8 @@ DRAFT = {
         },
         "pair": {
             "verified": True,
+            "baseline": "200ms",
+            "candidate": "198ms",
             "unit": "ms",
             "metric": EXPERIMENT["metric"],
             "status": "conditional",
@@ -105,7 +107,37 @@ async def test_metadata_hides_review_and_replay_and_keeps_holds_separate():
         "details": {
             "baseline": "A",
             "candidate": "B",
-            "result": {"verdict": "pending", "reasons": ["private"]},
+            "result": {
+                "verdict": "pending",
+                "reasons": ["private"],
+                "count": 1,
+                "dataset_version": "v1",
+                "split": "test",
+                "latency": None,
+                "overall": {
+                    "question_type": "전체",
+                    "count": 1,
+                    "baseline_correct": 0,
+                    "candidate_correct": 1,
+                    "baseline": "0%",
+                    "candidate": "100%",
+                    "delta": "+100%p",
+                },
+                "slices": [
+                    {
+                        "question_type": "Null",
+                        "count": 1,
+                        "baseline_correct": 0,
+                        "candidate_correct": 1,
+                        "baseline": "0%",
+                        "candidate": "100%",
+                        "delta": "+100%p",
+                    }
+                ],
+                "limits": {"minimum_gain": "1", "max_null_drop": "1", "max_latency_increase": "10"},
+                "reference_sha256": "a" * 64,
+                "predictions_sha256": "b" * 64,
+            },
         },
     }
     payload = {"proposals": [hold, replay]}

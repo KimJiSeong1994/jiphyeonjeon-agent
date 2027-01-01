@@ -13,6 +13,21 @@ NAME = "get_project_experiments"
 REQUIRED = {*CAPS, "research_agent", "research_search"}
 URL = BASE + "/agent/runs"
 PROJECT = {"project_id": "project1"}
+TRIAL = {
+    "threshold": "0.65",
+    "count": 2,
+    "routed": 1,
+    "baseline_correct": 1,
+    "candidate_correct": 2,
+    "delta": "+50%p",
+    "null_delta": "0%p",
+    "baseline_ms": "100",
+    "candidate_ms": "101",
+    "latency_change": "+1%",
+    "verdict": "met",
+    "violations": [],
+    "reasons": [],
+}
 RUN = {
     "id": "run-id",
     "status": "completed",
@@ -20,9 +35,110 @@ RUN = {
     "created_at": "2027-01-01T12:00:00+00:00",
     "updated_at": "2027-01-01T12:05:00+00:00",
     "details": {
-        "program": {"title": "private hypothesis"},
-        "trials": [{"threshold": "0.65", "delta": "+1%p"}],
-        "confirmation": {"verdict": "missed", "reason": "private guardrail"},
+        "program": {
+            "title": "private hypothesis",
+            "baseline": "A",
+            "candidate": "B",
+            "model_version": "M",
+            "router_version": "R",
+            "strategy": "adaptive",
+            "thresholds": ["0.65", "0.90"],
+            "max_candidates": 1,
+            "patience": 1,
+            "max_evaluations": 4,
+            "max_seconds": 30,
+            "minimum_gain": "1",
+            "max_null_drop": "1",
+            "max_latency_increase": "10",
+        },
+        "manifest": {
+            "dataset_version": "v1",
+            "explore_count": 2,
+            "confirm_count": 2,
+            "explore_digest": "a" * 64,
+            "confirm_digest": "b" * 64,
+            "reference_sha256": "c" * 64,
+            "predictions_sha256": "d" * 64,
+        },
+        "version": 2,
+        "evaluator": "offline-routing-v1",
+        "events": [],
+        "trials": [{**TRIAL, "kept": True, "rationale": "baseline"}],
+        "confirmation": {
+            **TRIAL,
+            "verdict": "missed",
+            "violations": ["latency"],
+            "candidate_ms": "125",
+            "latency_change": "+25%",
+            "reasons": ["private guardrail"],
+        },
+        "phase": "confirm",
+        "best_threshold": "0.65",
+        "recorded": False,
+        "reason": "ok",
+        "evaluated_rows": 4,
+        "non_improvements": 0,
+        "draft_expires_at": "2027-01-02",
+        "started_at": "2027-01-01",
+        "deadline_at": "2027-01-01",
+    },
+}
+PAIRED = {
+    "program": {
+        "title": "private trial",
+        "minimum_gain": "1",
+        "max_latency_increase": "10",
+        "mode": "tfidf",
+        "top_k": 2,
+        "threshold": "0.50",
+        "max_seconds": 30,
+    },
+    "questions": 12,
+    "routed": 8,
+    "completed_pairs": 12,
+    "recorded": False,
+    "model_version": "tfidf",
+    "baseline": "BM25+",
+    "documents": 2,
+    "corpus_sha256": "a" * 64,
+    "queries_sha256": "b" * 64,
+    "quote_id": "c" * 64,
+    "protocol": "paired-top1-v1",
+    "reason": "",
+    "deadline_at": "2027-01-02",
+    "budget": {
+        "max_tokens": 0,
+        "max_cost_microusd": 0,
+        "max_calls": 0,
+        "usd_per_million": None,
+        "model": "tfidf",
+    },
+    "approved_caps": {"max_tokens": 0, "max_cost_microusd": 0},
+    "usage": {"calls": 0, "cost_microusd": 0, "tokens": 0, "day": "2027-01-01", "pending": None},
+    "result": {
+        "count": 12,
+        "baseline_correct": 11,
+        "candidate_correct": 12,
+        "wins": 1,
+        "losses": 0,
+        "both_correct": 11,
+        "both_wrong": 0,
+        "delta_pp": 100 / 12,
+        "ci_low_pp": -30.48728969,
+        "ci_high_pp": 42.67915231,
+        "p_value": 1.0,
+        "confidence_method": "paired",
+        "verdict": "inconclusive",
+        "baseline_p95_ms": 100.0,
+        "candidate_p95_ms": 102.0,
+        "latency_change_pct": 2.0,
+        "reasons": ["insufficient evidence"],
+        "hypothesis": {
+            "question": "Retry?",
+            "change": "inputs",
+            "control": "order",
+            "falsifier": "miss",
+        },
     },
 }
 
@@ -35,6 +151,17 @@ RUN = {
         ({"project_evidence", "research_agent"}, 24),
         ({"project_evidence", "research_agent", "research_search"}, 25),
         ({"project_evidence", "research_agent", "research_search", "research_validation"}, 26),
+        ({"project_evidence", "research_agent", "research_logic"}, 25),
+        (
+            {
+                "project_evidence",
+                "research_agent",
+                "research_search",
+                "research_validation",
+                "research_logic",
+            },
+            27,
+        ),
     ],
 )
 async def test_negotiated_tool_counts_for_prior_and_current_servers(extra, count):
@@ -52,8 +179,9 @@ async def test_negotiated_tool_counts_for_prior_and_current_servers(extra, count
     }
     names = {tool.name for tool in await build(base | extra).list_tools()}
     assert len(names) == count
-    assert (NAME in names) == (count >= 25)
-    assert ("get_project_benchmarks" in names) == (count == 26)
+    assert (NAME in names) == ("research_search" in extra)
+    assert ("get_project_benchmarks" in names) == ("research_validation" in extra)
+    assert ("check_project_argument" in names) == ("research_logic" in extra)
 
 
 async def test_experiment_monitor_is_the_only_new_tool_and_requires_the_full_capability_set():
@@ -73,6 +201,16 @@ async def test_experiment_monitor_is_the_only_new_tool_and_requires_the_full_cap
 async def test_metadata_does_not_disclose_goals_thresholds_or_confirmation_scores():
     statuses = ["draft", "queued", "running", "paused", "completed", "stopped", "failed", "expired"]
     runs = [{**RUN, "id": f"run-{i}", "status": s} for i, s in enumerate(statuses)]
+    for r in runs:
+        if r["status"] != "completed":
+            r["details"] = {
+                **RUN["details"],
+                "trials": [],
+                "best_threshold": None,
+                "phase": "explore",
+                "confirmation": None,
+                "evaluated_rows": 0,
+            }
     route = respx.get(URL).respond(json={"runs": runs})
     mcp = build(REQUIRED)
     for args in (PROJECT, {**PROJECT, "include_details": False}):
@@ -158,7 +296,17 @@ async def test_validation_requires_all_prior_capabilities_and_has_no_write_tool(
 async def test_benchmark_details_are_opt_in_and_never_expose_provider_settings():
     server = build(VALIDATION)
     states = ["running", "completed", "failed", "stopped", "expired"]
-    records = [{**RUN, "id": key, "status": key} for key in states]
+    records = [
+        {
+            **RUN,
+            "id": key,
+            "status": key,
+            "details": PAIRED
+            if key == "completed"
+            else {**PAIRED, "result": None, "completed_pairs": 0},
+        }
+        for key in states
+    ]
     route = respx.get(BENCH_URL).respond(json={"benchmarks": records, "providers": PROVIDERS})
     for arg in (PROJECT, {**PROJECT, "include_details": False}):
         public = (await server.call_tool(BENCHMARK, arg))[1]

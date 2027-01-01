@@ -33,6 +33,7 @@ def register_all(
         papers,
         projects,
         research_agent,
+        research_logic,
         research_runs,
         review,
         search,
@@ -53,6 +54,7 @@ def register_all(
         projects,
         workspace,
         research_agent,
+        research_logic,
         research_runs,
     ):
         registered.extend(module.register(mcp, client_factory, capabilities))
