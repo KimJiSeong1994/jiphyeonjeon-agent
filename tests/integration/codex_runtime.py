@@ -9,7 +9,17 @@ from pathlib import Path
 SETUP = Path(__file__).resolve().parents[2] / "scripts" / "setup_client.py"
 
 
-async def exercise_codex(tmp_path, base_url, token, session_id, has_workspace=False):
+async def exercise_codex(
+    tmp_path,
+    base_url,
+    token,
+    session_id,
+    has_workspace=False,
+    has_agent=False,
+    has_runs=False,
+    has_benchmarks=False,
+    has_logic=False,
+):
     home = tmp_path / "codex user"
     codex_home = home / ".codex"
     await asyncio.to_thread(codex_home.mkdir, parents=True)
@@ -38,7 +48,17 @@ async def exercise_codex(tmp_path, base_url, token, session_id, has_workspace=Fa
             stdout=asyncio.subprocess.PIPE,
         )
         try:
-            await _exercise_server(server, home, offline, session_id, has_workspace)
+            await _exercise_server(
+                server,
+                home,
+                offline,
+                session_id,
+                has_workspace,
+                has_agent,
+                has_runs,
+                has_benchmarks,
+                has_logic,
+            )
         finally:
             server.stdin.close()
             try:
@@ -48,7 +68,9 @@ async def exercise_codex(tmp_path, base_url, token, session_id, has_workspace=Fa
                 await server.wait()
 
 
-async def _exercise_server(proc, home, offline, session_id, has_workspace):
+async def _exercise_server(
+    proc, home, offline, session_id, has_workspace, has_agent, has_runs, has_benchmarks, has_logic
+):
     seq = 0
 
     def send(message):
@@ -122,7 +144,16 @@ async def _exercise_server(proc, home, offline, session_id, has_workspace):
         assert comparison["comparisons"][0]["difference"] == 13.6
         print("PASS: Codex offline discovery and metric comparison")
     else:
-        assert len(tools) == (22 if has_workspace else 19) and "search_papers" in tools
+        assert (
+            len(tools)
+            == 19 + 3 * has_workspace + 2 * has_agent + has_runs + has_benchmarks + has_logic
+            and "search_papers" in tools
+        )
+        assert ("get_project_experiments" in tools) == has_runs
+        assert ("get_project_benchmarks" in tools) == has_benchmarks
+        assert ("check_project_argument" in tools) == has_logic
+        if has_agent:
+            assert {"get_project_proposals", "propose_project_experiment"} <= tools
         if has_workspace:
             assert {
                 "get_project_workspace",

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.12 — 2027-01-01
+
+- Add five capability-gated tools for research proposals, experiments, retrieval
+  benchmarks and argument checks. The web workspace handles approval and execution.
+- Support opt-in local semantic search over selected private evidence and identify
+  fallback to term matching. Preserve compatibility with earlier server capabilities.
+- Validate the official paired comparison and exploratory Korean near-tie results
+  separately. Keep per-question evidence and evaluation files out of tool summaries.
+- Provide a repository script for preparing de-identified studies with independent
+  judgments. Synthetic or disputed reviews cannot produce researcher evaluation CSVs.
+
 ## v0.1.11 — 2027-01-01
 
 - Read and query the private project evidence workspace and save evidence or decisions

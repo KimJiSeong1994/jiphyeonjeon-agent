@@ -117,6 +117,34 @@ WORKSPACE_OPERATIONS = (
         "post", _WORKSPACE + "/query", request_fields=frozenset({"question", "sources"})
     ),
 )
+RESEARCH_AGENT_OPERATIONS = (
+    OperationRequirement("get", _WORKSPACE + "/agent"),
+    OperationRequirement(
+        "post",
+        _WORKSPACE + "/agent/review",
+        request_fields=frozenset(
+            {
+                "revision",
+                "source_keys",
+                "goal",
+                "direction",
+                "minimum_gain",
+                "repetitions",
+                "use_ai",
+            }
+        ),
+    ),
+)
+
+RESEARCH_RUNS = OperationRequirement("get", _WORKSPACE + "/agent/runs")
+RESEARCH_BENCHMARKS = OperationRequirement("get", _WORKSPACE + "/agent/benchmarks")
+RESEARCH_LOGIC = OperationRequirement(
+    "post",
+    _WORKSPACE + "/agent/logic/check",
+    request_fields=frozenset(
+        {"revision", "title", "labels", "premises", "conclusion", "benchmark_id"}
+    ),
+)
 
 
 def _resolve_schema(document: dict[str, Any], schema: Any) -> dict[str, Any]:
@@ -179,8 +207,20 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
     # Legacy servers omit project_evidence entirely. If a workspace is exposed,
     # it must support the complete read, select and revision-checked write flow.
     operations = REQUIRED_OPERATIONS
-    if any(req.path in paths for req in WORKSPACE_OPERATIONS):
+    has_benchmarks = RESEARCH_BENCHMARKS.path in paths
+    has_runs = has_benchmarks or RESEARCH_RUNS.path in paths
+    has_logic = RESEARCH_LOGIC.path in paths
+    has_agent = has_logic or has_runs or any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
+    if has_agent or any(req.path in paths for req in WORKSPACE_OPERATIONS):
         operations += WORKSPACE_OPERATIONS
+    if has_agent:
+        operations += RESEARCH_AGENT_OPERATIONS
+    if has_runs:
+        operations += (RESEARCH_RUNS,)
+    if has_benchmarks:
+        operations += (RESEARCH_BENCHMARKS,)
+    if has_logic:
+        operations += (RESEARCH_LOGIC,)
 
     for requirement in operations:
         path_item = paths.get(requirement.path)

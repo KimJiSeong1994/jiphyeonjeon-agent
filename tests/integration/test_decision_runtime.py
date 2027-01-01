@@ -174,6 +174,10 @@ async def _exercise_catalog(client):
 
 
 WORKSPACE_TOOLS = {"get_project_workspace", "query_project_evidence", "save_project_evidence"}
+AGENT_TOOLS = {"get_project_proposals", "propose_project_experiment"}
+RUN_TOOLS = {"get_project_experiments"}
+BENCHMARK_TOOLS = {"get_project_benchmarks"}
+LOGIC_TOOLS = {"check_project_argument"}
 
 
 async def _exercise_workspace(api, token, author, reader, pid, sid):
@@ -303,6 +307,250 @@ async def _exercise_web_experiment(api, token, author, pid):
     print("PASS: web experiment, private MCP read, edit without replay and decision snapshot")
 
 
+async def _exercise_proposals(api, token, author, reader, pid):
+    """The SDK can propose but cannot approve, mutate the notebook or read another account."""
+    project = {"project_id": pid}
+    read = "get_project_workspace"
+    listing = "get_project_proposals"
+    propose = "propose_project_experiment"
+    before = await _call(author, read, **project, include_excerpts=True)
+    keys = [card["key"] for card in before["cards"]]
+    goal = "Private Recall replication"
+    request = {
+        **project,
+        "source_keys": keys,
+        "revision": before["revision"],
+        "confirm": True,
+        "goal": goal,
+        "direction": "higher",
+        "minimum_gain": "1.5",
+    }
+    assert (await author.call_tool(propose, {**request, "revision": 0})).isError
+    for name, args in [(listing, project), (propose, request)]:
+        denied = await reader.call_tool(name, args)
+        assert denied.isError and goal not in str(denied.content)
+    assert (await _call(author, listing, **project))["proposals"] == []
+    draft = await _call(author, propose, **request)
+    assert draft["status"] == "pending" and draft["details"]["advice"]["mode"] == "rules"
+    assert draft["details"]["pair"]["delta"] == "+1.75%p"
+    assert draft["details"]["plan"]["experiment"]["runs"] == []
+    assert draft["details"]["source_keys"] == keys
+    metadata = (await _call(author, listing, **project))["proposals"]
+    assert metadata == [{k: v for k, v in draft.items() if k != "details"}]
+    assert goal not in json.dumps(metadata)
+    assert (await _call(author, listing, **project, include_details=True))["proposals"] == [draft]
+    assert (await _call(author, read, **project, include_excerpts=True)) == before
+    # Only the web API accepts files and approvals. Neither the raw answers nor a
+    # new decision may appear in the notebook while a replay awaits approval.
+    url = f"/api/me/research-projects/{pid}/workspace/agent"
+    headers = {"Authorization": f"Bearer {token}"}
+    common = "query_id,dataset_version,split,"
+    res = await api.post(
+        url + "/replay",
+        headers=headers,
+        json={
+            "revision": before["revision"],
+            "baseline": "RAG",
+            "candidate": "Graph",
+            "reference": common + "question_type,reference\nq1,pilot,test,Null,sensitive-target",
+            "predictions": common + "baseline,candidate\nq1,pilot,test,wrong,sensitive-target",
+            "minimum_gain": "1",
+            "max_null_drop": "0",
+            "max_latency_increase": "10",
+        },
+    )
+    res.raise_for_status()
+    preview = res.json()
+    assert preview["details"]["result"]["verdict"] == "pending"
+    assert (await _call(author, read, **project, include_excerpts=True)) == before
+    metadata = (await _call(author, listing, **project))["proposals"]
+    assert all("details" not in item for item in metadata)
+    assert {item["kind"] for item in metadata} == {"replay", "review"}
+    full = (await _call(author, listing, **project, include_details=True))["proposals"]
+    assert preview in full and "sensitive-target" not in json.dumps(full)
+    approved = await api.post(
+        url + "/" + preview["id"] + "/approve",
+        headers=headers,
+        json={"revision": before["revision"], "confirm": True},
+    )
+    approved.raise_for_status()
+    after = await _call(author, read, **project, include_excerpts=True)
+    assert after["revision"] == before["revision"] + 1
+    assert after["experiment"] == before["experiment"]
+    assert after["decisions"][-1]["status"] == "experiment_result"
+    assert "sensitive-target" not in json.dumps(after)
+    print("PASS: private replay, no raw answers, web-only approval and original runs preserved")
+    print("PASS: source-bound proposal, isolated preview, private inventory and no automatic edits")
+
+
+async def _exercise_experiments(api, token, author, reader, pid):
+    """Create a draft via the web API, then verify both read scopes over real stdio."""
+    name = "get_project_experiments"
+    assert (await _call(author, name, project_id=pid)) == {"runs": []}
+    url = f"/api/me/research-projects/{pid}/workspace/agent/runs"
+    body = {
+        "revision": 0,
+        "reference": (
+            "query_id,dataset_version,split,question_type,reference\n"
+            "private-1,v1,explore,Null,NO_ANSWER\nprivate-2,v1,explore,Temporal,private-gold\n"
+            "private-3,v1,confirm,Null,NO_ANSWER\nprivate-4,v1,confirm,Temporal,private-gold\n"
+        ),
+        "predictions": (
+            "query_id,dataset_version,split,baseline,candidate,route_score,"
+            "baseline_ms,candidate_ms,router_ms\n"
+            "private-1,v1,explore,NO_ANSWER,wrong,0.1,100,90,1\n"
+            "private-2,v1,explore,wrong,private-gold,0.8,100,90,1\n"
+            "private-3,v1,confirm,NO_ANSWER,wrong,0.2,100,90,1\n"
+            "private-4,v1,confirm,wrong,private-gold,0.9,100,90,1\n"
+        ),
+        "program": {
+            "title": "private routing trial",
+            "baseline": "A",
+            "candidate": "B",
+            "model_version": "M1",
+            "router_version": "R1",
+            "thresholds": ["0.4", "0.7"],
+            "minimum_gain": "1",
+            "max_null_drop": "1",
+            "max_latency_increase": "10",
+            "max_candidates": 2,
+            "patience": 2,
+            "max_evaluations": 10,
+            "max_seconds": 120,
+            "strategy": "adaptive",
+        },
+    }
+    response = await api.post(url, headers={"Authorization": f"Bearer {token}"}, json=body)
+    response.raise_for_status()
+    draft = response.json()
+    assert draft["status"] == "draft"
+    metadata = await _call(author, name, project_id=pid)
+    assert metadata == {"runs": [{k: v for k, v in draft.items() if k != "details"}]}
+    detail = await _call(author, name, project_id=pid, include_details=True)
+    assert detail == {"runs": [draft]}
+    assert draft["details"]["program"]["title"] == body["program"]["title"]
+    assert "private-gold" not in json.dumps(detail) and "private-1" not in json.dumps(detail)
+    denied = await reader.call_tool(name, {"project_id": pid, "include_details": True})
+    assert denied.isError and body["program"]["title"] not in str(denied.content)
+    print("PASS: private experiment monitoring, explicit details and cross-account isolation")
+
+
+async def _exercise_benchmarks(api, token, author, reader, pid):
+    """Only the isolated web client creates the local benchmark. MCP may observe its status."""
+    name = "get_project_benchmarks"
+    assert await _call(author, name, project_id=pid) == {"benchmarks": []}
+    path = f"/api/me/research-projects/{pid}/workspace/agent/benchmarks"
+    body = {
+        "revision": 0,
+        "corpus": "doc_id,text\nd1,private-alpine mountain\nd2,private-ocean wave",
+        "queries": "query_id,query,expected_id,route_score\n"
+        "bench-a,mountain,d1,0.8\nbench-b,wave,d2,0.9",
+        "program": {
+            "title": "private validation title",
+            "mode": "tfidf",
+            "top_k": 2,
+            "threshold": "0.6",
+            "minimum_gain": "1",
+            "max_latency_increase": "30",
+            "max_seconds": 60,
+        },
+    }
+    headers = {"Authorization": f"Bearer {token}"}
+    quote = await api.post(path + "/quote", headers=headers, json=body)
+    quote.raise_for_status()
+    assert quote.json()["budget"]["max_calls"] == 0
+    start = await api.post(
+        path + "/start",
+        headers=headers,
+        json={**body, "quote_id": quote.json()["quote_id"], "confirm": True},
+    )
+    start.raise_for_status()
+    async with asyncio.timeout(65):
+        while True:
+            result = await _call(author, name, project_id=pid)
+            assert set(result) == {"benchmarks"} and len(result["benchmarks"]) == 1
+            benchmark = result["benchmarks"][0]
+            assert set(benchmark) == {"id", "status", "revision", "created_at", "updated_at"}
+            assert benchmark["id"] == start.json()["id"]
+            if benchmark["status"] != "running":
+                break
+            await asyncio.sleep(0.2)
+    assert benchmark["status"] == "completed"
+    details = await _call(author, name, project_id=pid, include_details=True)
+    assert set(details) == {"benchmarks"} and len(details["benchmarks"]) == 1
+    assert "private-alpine" not in json.dumps(details) and "bench-a" not in json.dumps(details)
+    receipt = details["benchmarks"][0]["details"]
+    assert receipt["program"]["title"] == body["program"]["title"]
+    result = receipt["result"]
+    assert result["count"] == receipt["completed_pairs"] == 2
+    assert result["baseline_correct"] == result["candidate_correct"] == 2
+    assert result["wins"] == result["losses"] == 0 and result["p_value"] == 1
+    assert result["verdict"] != "supported"
+    if "audit" in result:
+        audit = result["audit"]
+        assert audit["by_outcome"] == {"both": 2, "win": 0, "loss": 0, "neither": 0}
+        assert audit["retrieved"] + audit["missed_shortlist"] == 2
+        assert "rows" not in audit and "queries" not in details
+    denied = await reader.call_tool(name, {"project_id": pid, "include_details": True})
+    assert denied.isError and body["program"]["title"] not in str(denied.content)
+    print("PASS: local measured retrieval and private read-only benchmark discovery")
+    return benchmark["id"]
+
+
+async def _exercise_logic(author, reader, pid, benchmark_id):
+    name = "check_project_argument"
+    request = {
+        "project_id": pid,
+        "revision": 0,
+        "title": "private logic check",
+        "labels": {"A": "private premise", "B": "private claim"},
+        "premises": ["A", "A -> B"],
+        "conclusion": "B",
+    }
+    before = await _call(author, "get_project_workspace", project_id=pid)
+    for statements, status in [
+        (["A", "A -> B"], "entailed"),
+        (["!B"], "refuted"),
+        (["A"], "undetermined"),
+        (["A", "!A"], "inconsistent"),
+    ]:
+        answer = await _call(author, name, **{**request, "premises": statements})
+        assert answer["status"] == status and "source" not in answer
+        assert answer["lean_status"] == (
+            "verified" if os.getenv("JH_TEST_LEAN_BIN") else "unavailable"
+        )
+        if status == "undetermined":
+            assert answer["witness"]["B"] and not answer["counterexample"]["B"]
+    if benchmark_id:
+        # Our paired fixture got no additional answers correct. Its one-point target fails.
+        bound = await _call(
+            author,
+            name,
+            **{
+                **request,
+                "benchmark_id": benchmark_id,
+                "labels": {},
+                "premises": [],
+                "conclusion": "A",
+            },
+        )
+        assert bound["status"] == "refuted" and not bound["counterexample"]["A"]
+        assert len(bound["facts"]) in (4, 5) and "source" not in bound
+        assert bound["lean_status"] == (
+            "verified" if os.getenv("JH_TEST_LEAN_BIN") else "unavailable"
+        )
+    denied = await reader.call_tool(name, request)
+    assert denied.isError and "private" not in str(denied.content)
+    stale = await author.call_tool(name, {**request, "revision": 1})
+    assert stale.isError and "private" not in str(stale.content)
+    assert (await author.call_tool(name, {**request, "source": "private"})).isError
+    assert await _call(author, "get_project_workspace", project_id=pid) == before
+    print(
+        "PASS: read-only formal review with four statuses, owner isolation and Lean",
+        answer["lean_status"],
+    )
+
+
 async def _exercise(tmp_path, port, sid, password, python):
     url = f"http://127.0.0.1:{port}"
     async with httpx.AsyncClient(
@@ -315,17 +563,46 @@ async def _exercise(tmp_path, port, sid, password, python):
             tokens.append(login.json()["access_token"])
         version = await api.get("/api/version")
         version.raise_for_status()
-        has_workspace = "project_evidence" in version.json()["capabilities"]
+        capabilities = set(version.json()["capabilities"])
+        has_workspace = {"project_evidence", "research_projects"} <= capabilities
+        has_agent = has_workspace and "research_agent" in capabilities
+        has_runs = has_agent and "research_search" in capabilities
+        has_benchmarks = has_runs and "research_validation" in capabilities
+        has_logic = has_agent and "research_logic" in capabilities
         if os.getenv("JH_TEST_CODEX") == "1":
             from tests.integration.codex_runtime import exercise_codex
 
-            await exercise_codex(tmp_path, url, tokens[0], sid, has_workspace)
+            await exercise_codex(
+                tmp_path,
+                url,
+                tokens[0],
+                sid,
+                has_workspace,
+                has_agent,
+                has_runs,
+                has_benchmarks,
+                has_logic,
+            )
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
             _stdio(tmp_path, url, tokens[1]) as reader,
         ):
             tools = {t.name for t in (await author.list_tools()).tools}
-            assert len(tools - WORKSPACE_TOOLS) == 19
+            assert (
+                len(
+                    tools
+                    - WORKSPACE_TOOLS
+                    - AGENT_TOOLS
+                    - RUN_TOOLS
+                    - BENCHMARK_TOOLS
+                    - LOGIC_TOOLS
+                )
+                == 19
+            )
+            assert tools & LOGIC_TOOLS == (LOGIC_TOOLS if has_logic else set())
+            assert tools & BENCHMARK_TOOLS == (BENCHMARK_TOOLS if has_benchmarks else set())
+            assert tools & RUN_TOOLS == (RUN_TOOLS if has_runs else set())
+            assert tools & AGENT_TOOLS == (AGENT_TOOLS if has_agent else set())
             assert tools & WORKSPACE_TOOLS == (WORKSPACE_TOOLS if has_workspace else set())
             report = await _call(author, "get_review_report", session_id=sid)
             brief = report["answer_brief"]
@@ -393,6 +670,13 @@ async def _exercise(tmp_path, port, sid, password, python):
             )
             pid = created["id"]
             assert created["revision"] == 1
+            benchmark_id = None
+            if has_benchmarks:
+                benchmark_id = await _exercise_benchmarks(api, tokens[0], author, reader, pid)
+            if has_logic:
+                await _exercise_logic(author, reader, pid, benchmark_id)
+            if has_runs:
+                await _exercise_experiments(api, tokens[0], author, reader, pid)
             if has_workspace:
                 await _exercise_workspace(api, tokens[0], author, reader, pid, sid)
             assert (await _call(reader, "get_research_project"))["projects"] == []
@@ -444,6 +728,8 @@ async def _exercise(tmp_path, port, sid, password, python):
                 schema = (await api.get("/openapi.json")).json()
                 if "experiment" in schema["components"]["schemas"]["Notebook"]["properties"]:
                     await _exercise_web_experiment(api, tokens[0], author, pid)
+            if has_agent:
+                await _exercise_proposals(api, tokens[0], author, reader, pid)
             print(
                 f"PASS: {len(tools)} tools, 2 logins, PDF evidence, guarded comparison, "
                 "offline index, account isolation, concurrent writers and read-back"
@@ -469,6 +755,8 @@ def local_backend(tmp_path):
         "HF_HUB_OFFLINE": "1",
         "TRANSFORMERS_OFFLINE": "1",
     }
+    if binary := os.getenv("JH_TEST_LEAN_BIN"):
+        env["RESEARCH_LEAN_BIN"] = binary
     with (tmp_path / "server.log").open("w") as log:
         proc = subprocess.Popen(
             [str(python), "-B", str(Path(__file__).with_name("decision_server.py"))],

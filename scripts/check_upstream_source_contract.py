@@ -81,9 +81,24 @@ WORKSPACE_OPERATIONS = (
     SourceOperation("routers/project_workspace.py", "router", "put", "", "Notebook"),
     SourceOperation("routers/project_workspace.py", "router", "post", "/query", "EvidenceQuery"),
 )
+RESEARCH_AGENT_OPERATIONS = (
+    SourceOperation("routers/research_agent.py", "router", "get", ""),
+    SourceOperation("routers/research_agent.py", "router", "post", "/review", "ReviewRequest"),
+)
+RESEARCH_RUNS_OPERATIONS = (SourceOperation("routers/research_runs.py", "router", "get", ""),)
+RESEARCH_BENCHMARKS_OPERATIONS = (
+    SourceOperation("routers/research_benchmarks.py", "router", "get", ""),
+)
+RESEARCH_LOGIC_OPERATIONS = (
+    SourceOperation("routers/research_logic.py", "router", "post", "/check", "ArgumentRequest"),
+)
 ME_ROUTERS = {
+    "routers/research_logic.py": "research_logic_router",
     "routers/research_projects.py": "project_router",
     "routers/project_workspace.py": "workspace_router",
+    "routers/research_agent.py": "research_agent_router",
+    "routers/research_runs.py": "research_runs_router",
+    "routers/research_benchmarks.py": "research_benchmarks_router",
 }
 
 
@@ -134,16 +149,37 @@ def _decorated_function(
     return None
 
 
-def _model_fields(tree: ast.Module, name: str) -> set[str]:
-    for node in tree.body:
-        if not isinstance(node, ast.ClassDef) or node.name != name:
+def _model_fields(tree: ast.Module, name: str, *, agent: ast.Module | None = None) -> set[str]:
+    # Read fields inherited from same-file Pydantic models such as Versioned.revision.
+    classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+    if agent is not None and any(
+        isinstance(node, ast.ImportFrom)
+        and node.module in ("research_agent", "routers.research_agent")
+        and any(a.name == "Versioned" and not a.asname for a in node.names)
+        for node in tree.body
+    ):
+        for base in agent.body:
+            if isinstance(base, ast.ClassDef) and base.name == "Versioned":
+                classes.setdefault(base.name, base)
+    if name not in classes:
+        raise ValueError(f"could not find model {name}")
+    fields: set[str] = set()
+    pending, visited = [name], set()
+    while pending:
+        current = pending.pop()
+        if current in visited:
             continue
-        return {
+        visited.add(current)
+        node = classes[current]
+        fields.update(
             field.target.id
             for field in node.body
             if isinstance(field, ast.AnnAssign) and isinstance(field.target, ast.Name)
-        }
-    raise ValueError(f"could not find model {name}")
+        )
+        pending.extend(
+            base.id for base in node.bases if isinstance(base, ast.Name) and base.id in classes
+        )
+    return fields
 
 
 def _annotation_names(function: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
@@ -181,6 +217,14 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
     # Servers predating project_evidence legitimately have no workspace router.
     if (root / "routers/project_workspace.py").is_file():
         operations += WORKSPACE_OPERATIONS
+    if (root / "routers/research_agent.py").is_file():
+        operations += RESEARCH_AGENT_OPERATIONS
+    if (root / "routers/research_runs.py").is_file():
+        operations += RESEARCH_RUNS_OPERATIONS
+    if (root / "routers/research_benchmarks.py").is_file():
+        operations += RESEARCH_BENCHMARKS_OPERATIONS
+    if (root / "routers/research_logic.py").is_file():
+        operations += RESEARCH_LOGIC_OPERATIONS
     for operation in operations:
         path = root / operation.file
         try:
@@ -213,7 +257,9 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
         operation_document: dict[str, Any] = {}
         if operation.model is not None:
             try:
-                fields = _model_fields(tree, operation.model)
+                fields = _model_fields(
+                    tree, operation.model, agent=trees.get("routers/research_agent.py")
+                )
             except ValueError as exc:
                 errors.append(f"{operation.file}: {exc}")
                 continue

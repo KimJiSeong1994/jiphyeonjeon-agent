@@ -1,6 +1,6 @@
 [project]
 name = "jiphyeonjeon-mcp"
-version = "0.1.11"
+version = "0.1.12"
 description = "MCP server exposing 집현전 (PaperReviewAgent) as tools for Codex and Claude Code"
 readme = "README.md"
 license = "Apache-2.0"
