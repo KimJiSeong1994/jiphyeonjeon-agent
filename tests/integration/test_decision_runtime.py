@@ -176,6 +176,7 @@ async def _exercise_catalog(client):
 WORKSPACE_TOOLS = {"get_project_workspace", "query_project_evidence", "save_project_evidence"}
 AGENT_TOOLS = {"get_project_proposals", "propose_project_experiment"}
 RUN_TOOLS = {"get_project_experiments"}
+BENCHMARK_TOOLS = {"get_project_benchmarks"}
 
 
 async def _exercise_workspace(api, token, author, reader, pid, sid):
@@ -433,6 +434,56 @@ async def _exercise_experiments(api, token, author, reader, pid):
     print("PASS: private experiment monitoring, explicit details and cross-account isolation")
 
 
+async def _exercise_benchmarks(api, token, author, reader, pid):
+    """Only the isolated web client creates the local benchmark. MCP may observe its status."""
+    name = "get_project_benchmarks"
+    assert await _call(author, name, project_id=pid) == {"benchmarks": []}
+    path = f"/api/me/research-projects/{pid}/workspace/agent/benchmarks"
+    body = {
+        "revision": 0,
+        "corpus": "doc_id,text\nd1,private-alpine mountain\nd2,private-ocean wave",
+        "queries": "query_id,query,expected_id,route_score\n"
+        "bench-a,mountain,d1,0.8\nbench-b,wave,d2,0.9",
+        "program": {
+            "title": "private validation title",
+            "mode": "tfidf",
+            "top_k": 2,
+            "threshold": "0.6",
+            "minimum_gain": "1",
+            "max_latency_increase": "30",
+            "max_seconds": 60,
+        },
+    }
+    headers = {"Authorization": f"Bearer {token}"}
+    quote = await api.post(path + "/quote", headers=headers, json=body)
+    quote.raise_for_status()
+    assert quote.json()["budget"]["max_calls"] == 0
+    start = await api.post(
+        path + "/start",
+        headers=headers,
+        json={**body, "quote_id": quote.json()["quote_id"], "confirm": True},
+    )
+    start.raise_for_status()
+    async with asyncio.timeout(65):
+        while True:
+            result = await _call(author, name, project_id=pid)
+            assert set(result) == {"benchmarks"} and len(result["benchmarks"]) == 1
+            benchmark = result["benchmarks"][0]
+            assert set(benchmark) == {"id", "status", "revision", "created_at", "updated_at"}
+            assert benchmark["id"] == start.json()["id"]
+            if benchmark["status"] != "running":
+                break
+            await asyncio.sleep(0.2)
+    assert benchmark["status"] == "completed"
+    details = await _call(author, name, project_id=pid, include_details=True)
+    assert set(details) == {"benchmarks"} and len(details["benchmarks"]) == 1
+    assert "private-alpine" not in json.dumps(details) and "bench-a" not in json.dumps(details)
+    assert details["benchmarks"][0]["details"]["program"]["title"] == body["program"]["title"]
+    denied = await reader.call_tool(name, {"project_id": pid, "include_details": True})
+    assert denied.isError and body["program"]["title"] not in str(denied.content)
+    print("PASS: local measured retrieval and private read-only benchmark discovery")
+
+
 async def _exercise(tmp_path, port, sid, password, python):
     url = f"http://127.0.0.1:{port}"
     async with httpx.AsyncClient(
@@ -449,16 +500,20 @@ async def _exercise(tmp_path, port, sid, password, python):
         has_workspace = {"project_evidence", "research_projects"} <= capabilities
         has_agent = has_workspace and "research_agent" in capabilities
         has_runs = has_agent and "research_search" in capabilities
+        has_benchmarks = has_runs and "research_validation" in capabilities
         if os.getenv("JH_TEST_CODEX") == "1":
             from tests.integration.codex_runtime import exercise_codex
 
-            await exercise_codex(tmp_path, url, tokens[0], sid, has_workspace, has_agent, has_runs)
+            await exercise_codex(
+                tmp_path, url, tokens[0], sid, has_workspace, has_agent, has_runs, has_benchmarks
+            )
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
             _stdio(tmp_path, url, tokens[1]) as reader,
         ):
             tools = {t.name for t in (await author.list_tools()).tools}
-            assert len(tools - WORKSPACE_TOOLS - AGENT_TOOLS - RUN_TOOLS) == 19
+            assert len(tools - WORKSPACE_TOOLS - AGENT_TOOLS - RUN_TOOLS - BENCHMARK_TOOLS) == 19
+            assert tools & BENCHMARK_TOOLS == (BENCHMARK_TOOLS if has_benchmarks else set())
             assert tools & RUN_TOOLS == (RUN_TOOLS if has_runs else set())
             assert tools & AGENT_TOOLS == (AGENT_TOOLS if has_agent else set())
             assert tools & WORKSPACE_TOOLS == (WORKSPACE_TOOLS if has_workspace else set())
@@ -528,6 +583,8 @@ async def _exercise(tmp_path, port, sid, password, python):
             )
             pid = created["id"]
             assert created["revision"] == 1
+            if has_benchmarks:
+                await _exercise_benchmarks(api, tokens[0], author, reader, pid)
             if has_runs:
                 await _exercise_experiments(api, tokens[0], author, reader, pid)
             if has_workspace:

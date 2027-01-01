@@ -137,6 +137,7 @@ RESEARCH_AGENT_OPERATIONS = (
 )
 
 RESEARCH_RUNS = OperationRequirement("get", _WORKSPACE + "/agent/runs")
+RESEARCH_BENCHMARKS = OperationRequirement("get", _WORKSPACE + "/agent/benchmarks")
 
 
 def _resolve_schema(document: dict[str, Any], schema: Any) -> dict[str, Any]:
@@ -199,7 +200,8 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
     # Legacy servers omit project_evidence entirely. If a workspace is exposed,
     # it must support the complete read, select and revision-checked write flow.
     operations = REQUIRED_OPERATIONS
-    has_runs = RESEARCH_RUNS.path in paths
+    has_benchmarks = RESEARCH_BENCHMARKS.path in paths
+    has_runs = has_benchmarks or RESEARCH_RUNS.path in paths
     has_agent = has_runs or any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
     if has_agent or any(req.path in paths for req in WORKSPACE_OPERATIONS):
         operations += WORKSPACE_OPERATIONS
@@ -207,6 +209,8 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
         operations += RESEARCH_AGENT_OPERATIONS
     if has_runs:
         operations += (RESEARCH_RUNS,)
+    if has_benchmarks:
+        operations += (RESEARCH_BENCHMARKS,)
 
     for requirement in operations:
         path_item = paths.get(requirement.path)

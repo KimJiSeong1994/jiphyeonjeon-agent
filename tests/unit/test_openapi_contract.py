@@ -44,6 +44,7 @@ def test_contract_gate_detects_renamed_request_field_through_ref() -> None:
 def test_workspace_is_optional_but_must_offer_a_complete_contract() -> None:
     document = _fixture()
     path = "/api/me/research-projects/{project_id}/workspace"
+    del document["paths"][path + "/agent/benchmarks"]
     del document["paths"][path + "/agent/runs"]
     del document["paths"][path + "/agent"]
     del document["paths"][path + "/agent/review"]
@@ -62,6 +63,7 @@ def test_workspace_is_optional_but_must_offer_a_complete_contract() -> None:
 def test_optional_proposals_need_a_full_workspace_and_fixed_approval_boundary() -> None:
     path = "/api/me/research-projects/{project_id}/workspace"
     document = _fixture()
+    del document["paths"][path + "/agent/benchmarks"]
     del document["paths"][path + "/agent/runs"]
     del document["paths"][path + "/agent"]
     assert validate_openapi_contract(document) == [f"missing operation: GET {path}/agent"]
@@ -97,6 +99,8 @@ def test_optional_experiment_history_needs_read_only_operation_and_proposal_supp
     del document["paths"][path + "/runs"]["get"]
     assert validate_openapi_contract(document) == [f"missing operation: GET {path}/runs"]
     del document["paths"][path + "/runs"]
+    assert validate_openapi_contract(document) == [f"missing operation: GET {path}/runs"]
+    del document["paths"][path + "/benchmarks"]
     assert validate_openapi_contract(document) == []
     document = _fixture()
     del document["paths"][path]
@@ -105,3 +109,12 @@ def test_optional_experiment_history_needs_read_only_operation_and_proposal_supp
         f"missing operation: GET {path}",
         f"missing operation: POST {path}/review",
     ]
+
+
+def test_optional_benchmark_monitor_requires_an_existing_readable_experiment_contract() -> None:
+    path = "/api/me/research-projects/{project_id}/workspace/agent"
+    document = _fixture()
+    del document["paths"][path + "/benchmarks"]["get"]
+    assert validate_openapi_contract(document) == [f"missing operation: GET {path}/benchmarks"]
+    del document["paths"][path + "/benchmarks"]
+    assert validate_openapi_contract(document) == []

@@ -10,7 +10,14 @@ SETUP = Path(__file__).resolve().parents[2] / "scripts" / "setup_client.py"
 
 
 async def exercise_codex(
-    tmp_path, base_url, token, session_id, has_workspace=False, has_agent=False, has_runs=False
+    tmp_path,
+    base_url,
+    token,
+    session_id,
+    has_workspace=False,
+    has_agent=False,
+    has_runs=False,
+    has_benchmarks=False,
 ):
     home = tmp_path / "codex user"
     codex_home = home / ".codex"
@@ -41,7 +48,14 @@ async def exercise_codex(
         )
         try:
             await _exercise_server(
-                server, home, offline, session_id, has_workspace, has_agent, has_runs
+                server,
+                home,
+                offline,
+                session_id,
+                has_workspace,
+                has_agent,
+                has_runs,
+                has_benchmarks,
             )
         finally:
             server.stdin.close()
@@ -52,7 +66,9 @@ async def exercise_codex(
                 await server.wait()
 
 
-async def _exercise_server(proc, home, offline, session_id, has_workspace, has_agent, has_runs):
+async def _exercise_server(
+    proc, home, offline, session_id, has_workspace, has_agent, has_runs, has_benchmarks
+):
     seq = 0
 
     def send(message):
@@ -127,10 +143,11 @@ async def _exercise_server(proc, home, offline, session_id, has_workspace, has_a
         print("PASS: Codex offline discovery and metric comparison")
     else:
         assert (
-            len(tools) == 19 + 3 * has_workspace + 2 * has_agent + has_runs
+            len(tools) == 19 + 3 * has_workspace + 2 * has_agent + has_runs + has_benchmarks
             and "search_papers" in tools
         )
         assert ("get_project_experiments" in tools) == has_runs
+        assert ("get_project_benchmarks" in tools) == has_benchmarks
         if has_agent:
             assert {"get_project_proposals", "propose_project_experiment"} <= tools
         if has_workspace:

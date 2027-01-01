@@ -14,6 +14,7 @@
     "/api/me/research-projects/{project_id}/workspace": {"get": {}, "put": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Notebook"}}}}}},
     "/api/me/research-projects/{project_id}/workspace/agent": {"get": {}},
     "/api/me/research-projects/{project_id}/workspace/agent/runs": {"get": {}},
+    "/api/me/research-projects/{project_id}/workspace/agent/benchmarks": {"get": {}},
     "/api/me/research-projects/{project_id}/workspace/agent/review": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReviewRequest"}}}}}},
     "/api/me/research-projects/{project_id}/workspace/query": {"post": {"requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/EvidenceQuery"}}}}}},
     "/api/bookmarks": {"get": {}},
