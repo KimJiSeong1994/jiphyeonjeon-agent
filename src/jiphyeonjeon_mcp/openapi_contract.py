@@ -117,6 +117,24 @@ WORKSPACE_OPERATIONS = (
         "post", _WORKSPACE + "/query", request_fields=frozenset({"question", "sources"})
     ),
 )
+RESEARCH_AGENT_OPERATIONS = (
+    OperationRequirement("get", _WORKSPACE + "/agent"),
+    OperationRequirement(
+        "post",
+        _WORKSPACE + "/agent/review",
+        request_fields=frozenset(
+            {
+                "revision",
+                "source_keys",
+                "goal",
+                "direction",
+                "minimum_gain",
+                "repetitions",
+                "use_ai",
+            }
+        ),
+    ),
+)
 
 
 def _resolve_schema(document: dict[str, Any], schema: Any) -> dict[str, Any]:
@@ -179,8 +197,11 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
     # Legacy servers omit project_evidence entirely. If a workspace is exposed,
     # it must support the complete read, select and revision-checked write flow.
     operations = REQUIRED_OPERATIONS
-    if any(req.path in paths for req in WORKSPACE_OPERATIONS):
+    has_agent = any(req.path in paths for req in RESEARCH_AGENT_OPERATIONS)
+    if has_agent or any(req.path in paths for req in WORKSPACE_OPERATIONS):
         operations += WORKSPACE_OPERATIONS
+    if has_agent:
+        operations += RESEARCH_AGENT_OPERATIONS
 
     for requirement in operations:
         path_item = paths.get(requirement.path)

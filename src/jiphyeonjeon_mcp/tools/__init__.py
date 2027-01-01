@@ -32,6 +32,7 @@ def register_all(
         figure,
         papers,
         projects,
+        research_agent,
         review,
         search,
         workspace,
@@ -50,6 +51,7 @@ def register_all(
         decisions,
         projects,
         workspace,
+        research_agent,
     ):
         registered.extend(module.register(mcp, client_factory, capabilities))
     _forbid_unknown_tool_arguments(mcp, registered)
@@ -77,5 +79,6 @@ def _forbid_unknown_tool_arguments(mcp: FastMCP, names: list[str]) -> None:
             continue
         arg_model = tool.fn_metadata.arg_model
         arg_model.model_config["extra"] = "forbid"
+        arg_model.model_config["hide_input_in_errors"] = True
         arg_model.model_rebuild(force=True)
         tool.parameters = arg_model.model_json_schema(by_alias=True)

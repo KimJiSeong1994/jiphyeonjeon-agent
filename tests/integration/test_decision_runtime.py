@@ -174,6 +174,7 @@ async def _exercise_catalog(client):
 
 
 WORKSPACE_TOOLS = {"get_project_workspace", "query_project_evidence", "save_project_evidence"}
+AGENT_TOOLS = {"get_project_proposals", "propose_project_experiment"}
 
 
 async def _exercise_workspace(api, token, author, reader, pid, sid):
@@ -303,6 +304,82 @@ async def _exercise_web_experiment(api, token, author, pid):
     print("PASS: web experiment, private MCP read, edit without replay and decision snapshot")
 
 
+async def _exercise_proposals(api, token, author, reader, pid):
+    """The SDK can propose but cannot approve, mutate the notebook or read another account."""
+    project = {"project_id": pid}
+    read = "get_project_workspace"
+    listing = "get_project_proposals"
+    propose = "propose_project_experiment"
+    before = await _call(author, read, **project, include_excerpts=True)
+    keys = [card["key"] for card in before["cards"]]
+    goal = "Private Recall replication"
+    request = {
+        **project,
+        "source_keys": keys,
+        "revision": before["revision"],
+        "confirm": True,
+        "goal": goal,
+        "direction": "higher",
+        "minimum_gain": "1.5",
+    }
+    assert (await author.call_tool(propose, {**request, "revision": 0})).isError
+    for name, args in [(listing, project), (propose, request)]:
+        denied = await reader.call_tool(name, args)
+        assert denied.isError and goal not in str(denied.content)
+    assert (await _call(author, listing, **project))["proposals"] == []
+    draft = await _call(author, propose, **request)
+    assert draft["status"] == "pending" and draft["details"]["advice"]["mode"] == "rules"
+    assert draft["details"]["pair"]["delta"] == "+1.75%p"
+    assert draft["details"]["plan"]["experiment"]["runs"] == []
+    assert draft["details"]["source_keys"] == keys
+    metadata = (await _call(author, listing, **project))["proposals"]
+    assert metadata == [{k: v for k, v in draft.items() if k != "details"}]
+    assert goal not in json.dumps(metadata)
+    assert (await _call(author, listing, **project, include_details=True))["proposals"] == [draft]
+    assert (await _call(author, read, **project, include_excerpts=True)) == before
+    # Only the web API accepts files and approvals. Neither the raw answers nor a
+    # new decision may appear in the notebook while a replay awaits approval.
+    url = f"/api/me/research-projects/{pid}/workspace/agent"
+    headers = {"Authorization": f"Bearer {token}"}
+    common = "query_id,dataset_version,split,"
+    res = await api.post(
+        url + "/replay",
+        headers=headers,
+        json={
+            "revision": before["revision"],
+            "baseline": "RAG",
+            "candidate": "Graph",
+            "reference": common + "question_type,reference\nq1,pilot,test,Null,sensitive-target",
+            "predictions": common + "baseline,candidate\nq1,pilot,test,wrong,sensitive-target",
+            "minimum_gain": "1",
+            "max_null_drop": "0",
+            "max_latency_increase": "10",
+        },
+    )
+    res.raise_for_status()
+    preview = res.json()
+    assert preview["details"]["result"]["verdict"] == "pending"
+    assert (await _call(author, read, **project, include_excerpts=True)) == before
+    metadata = (await _call(author, listing, **project))["proposals"]
+    assert all("details" not in item for item in metadata)
+    assert {item["kind"] for item in metadata} == {"replay", "review"}
+    full = (await _call(author, listing, **project, include_details=True))["proposals"]
+    assert preview in full and "sensitive-target" not in json.dumps(full)
+    approved = await api.post(
+        url + "/" + preview["id"] + "/approve",
+        headers=headers,
+        json={"revision": before["revision"], "confirm": True},
+    )
+    approved.raise_for_status()
+    after = await _call(author, read, **project, include_excerpts=True)
+    assert after["revision"] == before["revision"] + 1
+    assert after["experiment"] == before["experiment"]
+    assert after["decisions"][-1]["status"] == "experiment_result"
+    assert "sensitive-target" not in json.dumps(after)
+    print("PASS: private replay, no raw answers, web-only approval and original runs preserved")
+    print("PASS: source-bound proposal, isolated preview, private inventory and no automatic edits")
+
+
 async def _exercise(tmp_path, port, sid, password, python):
     url = f"http://127.0.0.1:{port}"
     async with httpx.AsyncClient(
@@ -315,17 +392,20 @@ async def _exercise(tmp_path, port, sid, password, python):
             tokens.append(login.json()["access_token"])
         version = await api.get("/api/version")
         version.raise_for_status()
-        has_workspace = "project_evidence" in version.json()["capabilities"]
+        capabilities = set(version.json()["capabilities"])
+        has_workspace = {"project_evidence", "research_projects"} <= capabilities
+        has_agent = has_workspace and "research_agent" in capabilities
         if os.getenv("JH_TEST_CODEX") == "1":
             from tests.integration.codex_runtime import exercise_codex
 
-            await exercise_codex(tmp_path, url, tokens[0], sid, has_workspace)
+            await exercise_codex(tmp_path, url, tokens[0], sid, has_workspace, has_agent)
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
             _stdio(tmp_path, url, tokens[1]) as reader,
         ):
             tools = {t.name for t in (await author.list_tools()).tools}
-            assert len(tools - WORKSPACE_TOOLS) == 19
+            assert len(tools - WORKSPACE_TOOLS - AGENT_TOOLS) == 19
+            assert tools & AGENT_TOOLS == (AGENT_TOOLS if has_agent else set())
             assert tools & WORKSPACE_TOOLS == (WORKSPACE_TOOLS if has_workspace else set())
             report = await _call(author, "get_review_report", session_id=sid)
             brief = report["answer_brief"]
@@ -444,6 +524,8 @@ async def _exercise(tmp_path, port, sid, password, python):
                 schema = (await api.get("/openapi.json")).json()
                 if "experiment" in schema["components"]["schemas"]["Notebook"]["properties"]:
                     await _exercise_web_experiment(api, tokens[0], author, pid)
+            if has_agent:
+                await _exercise_proposals(api, tokens[0], author, reader, pid)
             print(
                 f"PASS: {len(tools)} tools, 2 logins, PDF evidence, guarded comparison, "
                 "offline index, account isolation, concurrent writers and read-back"

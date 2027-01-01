@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import ast
 import copy
 import json
 from pathlib import Path
 from typing import Any, cast
 
 from jiphyeonjeon_mcp.openapi_contract import validate_openapi_contract
+from scripts.check_upstream_source_contract import _model_fields
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "upstream-openapi-contract.json"
 
@@ -42,6 +44,8 @@ def test_contract_gate_detects_renamed_request_field_through_ref() -> None:
 def test_workspace_is_optional_but_must_offer_a_complete_contract() -> None:
     document = _fixture()
     path = "/api/me/research-projects/{project_id}/workspace"
+    del document["paths"][path + "/agent"]
+    del document["paths"][path + "/agent/review"]
     del document["paths"][path + "/query"]
     assert validate_openapi_contract(document) == [f"missing operation: POST {path}/query"]
     del document["paths"][path]
@@ -52,3 +56,34 @@ def test_workspace_is_optional_but_must_offer_a_complete_contract() -> None:
     assert validate_openapi_contract(document) == [
         f"PUT {path} request schema missing fields: document_ids"
     ]
+
+
+def test_optional_proposals_need_a_full_workspace_and_fixed_approval_boundary() -> None:
+    path = "/api/me/research-projects/{project_id}/workspace"
+    document = _fixture()
+    del document["paths"][path + "/agent"]
+    assert validate_openapi_contract(document) == [f"missing operation: GET {path}/agent"]
+    del document["paths"][path + "/agent/review"]
+    assert validate_openapi_contract(document) == []
+
+    document = _fixture()
+    del document["components"]["schemas"]["ReviewRequest"]["properties"]["use_ai"]
+    assert validate_openapi_contract(document) == [
+        f"POST {path}/agent/review request schema missing fields: use_ai"
+    ]
+    document = _fixture()
+    del document["paths"][path]
+    del document["paths"][path + "/query"]
+    assert len(validate_openapi_contract(document)) == 3
+
+
+def test_source_contract_includes_fields_from_local_base_models() -> None:
+    tree = ast.parse("""
+class Versioned(BaseModel):
+    revision: int
+class ReviewRequest(Versioned):
+    goal: str
+class Confirmation(Versioned):
+    confirm: bool
+""")
+    assert _model_fields(tree, "ReviewRequest") == {"revision", "goal"}

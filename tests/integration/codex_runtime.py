@@ -9,7 +9,9 @@ from pathlib import Path
 SETUP = Path(__file__).resolve().parents[2] / "scripts" / "setup_client.py"
 
 
-async def exercise_codex(tmp_path, base_url, token, session_id, has_workspace=False):
+async def exercise_codex(
+    tmp_path, base_url, token, session_id, has_workspace=False, has_agent=False
+):
     home = tmp_path / "codex user"
     codex_home = home / ".codex"
     await asyncio.to_thread(codex_home.mkdir, parents=True)
@@ -38,7 +40,7 @@ async def exercise_codex(tmp_path, base_url, token, session_id, has_workspace=Fa
             stdout=asyncio.subprocess.PIPE,
         )
         try:
-            await _exercise_server(server, home, offline, session_id, has_workspace)
+            await _exercise_server(server, home, offline, session_id, has_workspace, has_agent)
         finally:
             server.stdin.close()
             try:
@@ -48,7 +50,7 @@ async def exercise_codex(tmp_path, base_url, token, session_id, has_workspace=Fa
                 await server.wait()
 
 
-async def _exercise_server(proc, home, offline, session_id, has_workspace):
+async def _exercise_server(proc, home, offline, session_id, has_workspace, has_agent):
     seq = 0
 
     def send(message):
@@ -122,7 +124,9 @@ async def _exercise_server(proc, home, offline, session_id, has_workspace):
         assert comparison["comparisons"][0]["difference"] == 13.6
         print("PASS: Codex offline discovery and metric comparison")
     else:
-        assert len(tools) == (22 if has_workspace else 19) and "search_papers" in tools
+        assert len(tools) == 19 + 3 * has_workspace + 2 * has_agent and "search_papers" in tools
+        if has_agent:
+            assert {"get_project_proposals", "propose_project_experiment"} <= tools
         if has_workspace:
             assert {
                 "get_project_workspace",

@@ -81,9 +81,14 @@ WORKSPACE_OPERATIONS = (
     SourceOperation("routers/project_workspace.py", "router", "put", "", "Notebook"),
     SourceOperation("routers/project_workspace.py", "router", "post", "/query", "EvidenceQuery"),
 )
+RESEARCH_AGENT_OPERATIONS = (
+    SourceOperation("routers/research_agent.py", "router", "get", ""),
+    SourceOperation("routers/research_agent.py", "router", "post", "/review", "ReviewRequest"),
+)
 ME_ROUTERS = {
     "routers/research_projects.py": "project_router",
     "routers/project_workspace.py": "workspace_router",
+    "routers/research_agent.py": "research_agent_router",
 }
 
 
@@ -135,15 +140,27 @@ def _decorated_function(
 
 
 def _model_fields(tree: ast.Module, name: str) -> set[str]:
-    for node in tree.body:
-        if not isinstance(node, ast.ClassDef) or node.name != name:
+    # Read fields inherited from same-file Pydantic models such as Versioned.revision.
+    classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+    if name not in classes:
+        raise ValueError(f"could not find model {name}")
+    fields: set[str] = set()
+    pending, visited = [name], set()
+    while pending:
+        current = pending.pop()
+        if current in visited:
             continue
-        return {
+        visited.add(current)
+        node = classes[current]
+        fields.update(
             field.target.id
             for field in node.body
             if isinstance(field, ast.AnnAssign) and isinstance(field.target, ast.Name)
-        }
-    raise ValueError(f"could not find model {name}")
+        )
+        pending.extend(
+            base.id for base in node.bases if isinstance(base, ast.Name) and base.id in classes
+        )
+    return fields
 
 
 def _annotation_names(function: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
@@ -181,6 +198,8 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
     # Servers predating project_evidence legitimately have no workspace router.
     if (root / "routers/project_workspace.py").is_file():
         operations += WORKSPACE_OPERATIONS
+    if (root / "routers/research_agent.py").is_file():
+        operations += RESEARCH_AGENT_OPERATIONS
     for operation in operations:
         path = root / operation.file
         try:
