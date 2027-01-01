@@ -1,8 +1,8 @@
 jiphyeonjeon-agent
 Copyright 2026 Jiseong (KimJiSeong1994)
 
-This product wraps the 집현전 / PaperReviewAgent HTTP API as a set of
-Claude agent tools over the Model Context Protocol (MCP).
+This product connects OpenAI Codex, Claude Code and other MCP clients to
+집현전 / PaperReviewAgent over the Model Context Protocol (MCP).
 
 Upstream: https://github.com/KimJiSeong1994/PaperReview
 Source:   https://github.com/KimJiSeong1994/jiphyeonjeon-agent

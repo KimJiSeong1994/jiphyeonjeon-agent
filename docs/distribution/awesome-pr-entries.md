@@ -3,8 +3,8 @@
 > 기둥 C "MCP 유통 플라이휠"용. 각 리스트 포맷에 맞춘 ready-to-paste 엔트리.
 > **전제:** 공개 GitHub repo(오픈소스화). PR 전 README에 데모/설치가 명확해야 머지율이 높다.
 
-## 통일 포지셔닝 (쐐기)
-> 검색만 하는 다른 research MCP와 달리, 집현전은 **연구 워크플로우 전체**(딥 멀티에이전트 리뷰 · 6개 소스 시맨틱 검색 · 인용 그래프 · 커리큘럼 · 피겨)를 에이전트 네이티브 툴로 제공.
+## 서비스 소개
+> 집현전은 OpenAI Codex와 Claude Code에서 쓰는 논문 연구용 MCP 서버입니다. 오프라인에서 공개 리뷰를 검색하고 실험 결과를 비교할 수 있습니다. 로그인하면 6개 학술 자료원 검색, 딥리뷰, 인용 그래프 탐색, 커리큘럼과 그림 생성도 지원합니다.
 
 ---
 
@@ -24,14 +24,14 @@
 **Repo:** https://github.com/wong2/awesome-mcp-servers
 **포맷:** 이모지 없이 간결. (Community Servers 섹션, 알파벳 순)
 ```markdown
-- [jiphyeonjeon-agent](https://github.com/KimJiSeong1994/jiphyeonjeon-agent) - Deep paper review, multi-source search, citation graphs, and learning curricula for arXiv papers as MCP tools.
+- [jiphyeonjeon-agent](https://github.com/KimJiSeong1994/jiphyeonjeon-agent) - Research MCP server for OpenAI Codex and Claude Code with offline evidence comparison, multi-source paper search, deep reviews, and citation graphs.
 ```
 
 ## 3. appcypher/awesome-mcp-servers
 **Repo:** https://github.com/appcypher/awesome-mcp-servers
 **포맷:** `**Name** - description` (Bold 이름 + 링크)
 ```markdown
-- **[Jiphyeonjeon](https://github.com/KimJiSeong1994/jiphyeonjeon-agent)** - An MCP server that turns Claude into a full research agent: deep multi-agent paper review, semantic search across 6 sources, citation-graph exploration, curricula, and figure generation.
+- **[Jiphyeonjeon](https://github.com/KimJiSeong1994/jiphyeonjeon-agent)** - An MCP server for OpenAI Codex and Claude Code. Compare paper reviews offline or sign in for academic search, multi-agent reviews, citation graphs, curricula, and figures.
 ```
 
 ## 4. mcpservers.org
@@ -52,9 +52,9 @@ Add jiphyeonjeon-agent (academic paper deep-review MCP server)
 **본문:**
 ```markdown
 Adds **jiphyeonjeon-agent**, an open-source Python MCP server (stdio) that exposes
-집현전 (PaperReviewAgent) as native tools for Claude and other MCP clients.
-
-Unlike search/fetch-only research servers, it covers the full research workflow:
+집현전 (PaperReviewAgent) tools to OpenAI Codex, Claude Code, and other MCP clients.
+Users can search bundled reviews and compare reported results offline without an account.
+Signing in enables the following tools.
 - `search_papers` — semantic search across arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean
 - `start_review` / `get_review_status` / `get_review_report` — complete deep multi-agent paper review workflow (contributions, method, limitations)
 - `explore_related` — citation-graph exploration (cites / cited-by)
