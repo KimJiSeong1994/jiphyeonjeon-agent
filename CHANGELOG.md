@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.1.15 — 2027-01-02
+
+- Add five capability-gated manuscript tools for servers advertising
+  `research_manuscript`: `get_project_manuscript`, `read_manuscript_pages`,
+  `get_review_rubric`, `save_project_manuscript` and `save_manuscript_review`.
+  The two save tools require explicit confirmation.
+- Add the `/jh:advisor-review` and `/jh:peer-review` skills. The user's agent
+  runs the review roles and writes the findings. The server stores each round
+  and rejects a finding whose quote is not in the draft word for word.
+- Report the HTTP status of a failed request in the error data so a skill can
+  tell a revision conflict from a rejected quote.
+
 ## v0.1.14 — 2027-01-01
 
 - Add the capability-gated, read-only `plan_project_research` tool for a

@@ -24,7 +24,7 @@ The project takes its name from the Hall of Worthies, a royal research institute
 - **로그인 없이 근거 비교** — 공개 리뷰 261편을 기기에서 검색하고, 실험 조건과 지표가 같은 수치를 비교합니다. 기본 비교에는 원문과 대조한 셀만 사용합니다.
 - **로그인 후 논문 검색과 딥리뷰** — arXiv, Google Scholar, OpenAlex, DBLP, Connected Papers, OpenAlex Korean에서 논문을 찾고, 관심 논문을 북마크하거나 인용 관계와 학습 순서를 살펴볼 수 있습니다.
 
-Codex와 Claude Code에서 같은 스킬 9개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 30개를 사용할 수 있습니다.
+Codex와 Claude Code에서 같은 스킬 11개를 사용할 수 있습니다. 오프라인에서는 도구 2개를 사용하고, 로그인하면 서버가 지원하는 기능에 따라 최대 35개를 사용할 수 있습니다.
 
 > 집현전에서 GFM-RAG와 ColBERTv2의 HotpotQA 검색 결과를 비교해 줘. 상위 2개와 5개에서 재현율 차이가 어떻게 달라져?
 
@@ -53,7 +53,7 @@ cd ~/jiphyeonjeon-agent
 | 두 클라이언트에 같은 계정으로 설치 | `bash scripts/setup.sh --client both` |
 
 - **오프라인 모드**는 설치 후 네트워크 연결 없이 `search_review_knowledge`와 `compare_papers`를 사용합니다. 리뷰 261편에서 공개 해설과 대조된 표를 찾을 수 있습니다. 개인 리뷰 세션은 사용할 수 없습니다. `--offline`은 Claude Code와 두 클라이언트 동시 설치에도 쓸 수 있습니다. 최초 설치에서는 uv가 필요한 패키지를 내려받을 수 있습니다.
-- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 30개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
+- **계정 모드**는 터미널에서 로그인하거나 미리 설정된 `JIPHYEONJEON_TOKEN`을 사용합니다. 온라인 논문 검색·상세 조회·딥리뷰와 북마크 등 서버가 제공하는 최대 35개 도구가 등록됩니다. 비밀번호나 토큰은 대화에 입력하지 마세요. 인증이 만료되면 해당 클라이언트의 계정 설치 명령을 다시 실행하세요.
 - 설치 명령은 현재 저장소의 Python 실행 파일을 등록합니다. 저장소를 이동했을 때도 다시 설치하세요. 별도 `CODEX_HOME`을 사용하는 앱은 터미널과 설정 위치가 다를 수 있습니다. 해당 프로필에서 설치하고 확인하세요.
 
 ### Codex에서 확인하기
@@ -77,7 +77,7 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 
 ## Features
 
-### Tools (최대 30개)
+### Tools (최대 35개)
 
 [Graph Agentic RAG 사용법과 검증 결과](docs/graph-agentic-rag.md)에서 공개 논문 심층 탐색과 KCI 인용 추적, 공개 리뷰의 같은 표 기준선 재조회 방법을 확인할 수 있습니다. 온라인 탐색 도구 두 개는 서버가 `graph_agentic`을 제공할 때만 표시됩니다.
 
@@ -104,6 +104,11 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 | `check_project_argument` | 명제 논증의 귀결·반례·전제 모순과 Lean 검증 상태 확인 | `POST /api/me/research-projects/{id}/workspace/agent/logic/check` |
 | `get_project_proposals` | 프로젝트의 제안 목록, 요청 시 상세 내용 조회 | `GET /api/me/research-projects/{id}/workspace/agent` |
 | `propose_project_experiment` | 두 근거로 실험설계 제안 생성, 웹에서 승인 | `POST /api/me/research-projects/{id}/workspace/agent/review` |
+| `get_project_manuscript` | 원고 기록, 주장, 누락 점검, 검토 회차와 투고 점검표 조회 | `GET /api/me/research-projects/{id}/manuscript` |
+| `read_manuscript_pages` | 연결된 원고 본문을 한 번에 1~5쪽 조회 | `GET /api/documents/{id}/pages/{page}` |
+| `get_review_rubric` | 지도 검토·동료 심사 역할별 점검 기준, 비판을 인정할 조건과 출처 조회 | `GET /api/me/research-projects/{id}/manuscript/rubric` |
+| `save_project_manuscript` | 요청한 원고 파일의 본문을 올리고 주장과 저자 근거(`support`), 익명 심사 여부(`blind`), 점검표·지적 대응 저장. 숨김 폴더와 링크 파일은 거부 | `POST /api/documents`, `PUT /api/me/research-projects/{id}/manuscript` |
+| `save_manuscript_review` | 에이전트가 원고 문장을 인용해 쓴 AI 검토 한 회차 저장 | `POST /api/me/research-projects/{id}/manuscript/rounds` |
 | `list_bookmarks` | 내 북마크 목록 | `GET /api/bookmarks` |
 | `add_bookmark` | 논문을 북마크 (metadata 직접 지정 가능) | `POST /api/bookmarks/from-paper` |
 | `remove_bookmark` | 북마크 삭제 | `DELETE /api/bookmarks/{id}` |
@@ -114,7 +119,7 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 | `create_blog_draft` | 블로그 초안 작성 (admin 권한) | `POST /api/blog/posts` |
 | `update_blog_draft` | 기존 블로그 초안 부분 수정 (항상 비공개 유지) | `PUT /api/blog/posts/{id}` |
 
-### Skills (9)
+### Skills (11)
 
 스킬은 여러 도구를 조합해 복잡한 워크플로우를 자동 실행합니다. `make install-skills`로 설치하면 트리거 키워드가 자동 인식됩니다.
 
@@ -123,6 +128,8 @@ Codex 스킬을 직접 선택할 때는 `$jh-research-decision`, `$jh-find-paper
 | `/jh:setup` | "집현전 agent 설치", "jiphyeonjeon setup" | 클라이언트와 모드 선택 → MCP 등록 → 스킬 복사 |
 | `/jh:review-paper` | "딥리뷰", "deep review", "review this paper" | search → start_review → 폴링 → 리뷰 표시 |
 | `/jh:research-decision` | "적용할 방법을 비교하고 실험을 설계해줘" | 근거 조회 → 비교 조건 확인 → 실험 설계 → 요청 시 기록 |
+| `/jh:advisor-review` | "지도교수처럼 봐줘", "초안 검토해줘", "연구 계획 점검" | 원고·기록·근거 파일 읽기 → 역할별 검토(연구 질문, 방법, 글) → 종합 → 확인 후 AI 지도 검토로 저장 |
+| `/jh:peer-review` | "동료 심사", "투고 전 심사", "반영 점검", "심사 의견 정리" | 역할별 독립 심사 → 심사위원장 종합 → 확인 후 AI 동료 심사로 저장. 고친 원고의 반영 점검과 투고처 심사 의견 기록도 지원 |
 | `/jh:find-papers` | "논문 찾아줘", "find papers", "이런 조건의 논문" | 조건 정리 → 검색 → 조건별 확인 → 부족하면 재검색(최대 3회) |
 | `/jh:build-curriculum` | "커리큘럼", "study plan", "학습 경로" | 주제·난이도 입력 → 커리큘럼 생성 |
 | `/jh:daily-digest` | "오늘 논문", "digest", "브리핑", "daily update" | 북마크 기반 일일 브리핑 생성 |
@@ -143,6 +150,8 @@ make install-skills CLIENT=both   # 두 클라이언트
 서버가 `research_discovery`를 제공하고 사용자가 의미 검색을 요청하면 `query_project_evidence`에 `semantic=true`를 지정할 수 있습니다. 선택한 자료 1~4건에서 근거를 찾고 실제 검색 방식과 단어 검색으로 전환한 사유를 알려 줍니다. 기본값은 단어 검색입니다.
 
 서버가 프로젝트·근거표·연구 에이전트와 `research_workflow`를 함께 지원하면 `plan_project_research`로 다음 연구 작업을 검토할 수 있습니다. 선택한 근거와 현재 판본을 대조하고, 필요하면 지정한 측정 결과와 실측 기준도 확인합니다. 외부 모델을 호출하거나 저장하지 않으며, 실제 자료 추가와 제안 승인은 웹에서 검토합니다. [연구 흐름 사용법](./docs/research-workspace.md#연구-흐름-점검)
+
+서버가 `research_projects`와 `research_manuscript`를 지원하면 원고 도구 5개를 추가로 등록합니다. 에이전트가 원고와 점검 기준을 읽고 작성한 검토를 저장하며, 서버는 인용한 문장이 원고에 있는지 확인합니다. 로컬 파일은 사용자가 지정한 `.md`, `.tex`, `.txt` 원고만 읽고 본문을 사용자의 집현전 계정에 올립니다. [원고 검토 사용법](./docs/research-workspace.md#원고-검토)
 
 서버가 `research_projects`, `project_evidence`, `research_agent`를 모두 지원하면 실험 제안 도구 2개를 추가로 등록합니다. 저장한 두 근거의 키와 근거표 리비전으로 초안을 만듭니다. 승인과 기각은 웹에서 진행합니다. 제안 과정에서 MCP가 외부 모델에 자료를 전송하거나 기존 측정값을 수정하지 않습니다.
 
@@ -422,6 +431,11 @@ JIPHYEONJEON_TOKEN=<dedicated-test-jwt> uv run python scripts/e2e_live.py
 ---
 
 ## Roadmap
+
+### v0.1.15
+- [원고 검토](./docs/research-workspace.md#원고-검토): 프로젝트에 원고를 올리고 `/jh:advisor-review`(지도 검토)와 `/jh:peer-review`(동료 심사, 반영 점검, 투고처 심사 의견 기록)로 검토 회차를 남긴다.
+- 지원 서버에서 원고 도구 5개가 등록된다. 검토 의견은 사용자의 에이전트가 쓰고, 서버는 인용문이 원고에 그대로 있는 지적만 저장한다.
+- 검토 기록과 심사 답변서 내보내기, 투고 점검은 웹의 원고 검토대에서 한다.
 
 ### v0.1.14
 - [연구 에이전트](./docs/research-workspace.md)로 프로젝트 근거 검색과 수치 비교, 실험 설계 검토와 실측 기준 검산을 한 흐름으로 연결한다.

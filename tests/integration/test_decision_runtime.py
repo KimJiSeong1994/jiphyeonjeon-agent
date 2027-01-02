@@ -180,6 +180,13 @@ BENCHMARK_TOOLS = {"get_project_benchmarks"}
 LOGIC_TOOLS = {"check_project_argument"}
 WORKFLOW_TOOLS = {"plan_project_research"}
 GRAPH_TOOLS = {"trace_kci_citations", "search_graph_papers"}
+MANUSCRIPT_TOOLS = {
+    "get_project_manuscript",
+    "read_manuscript_pages",
+    "get_review_rubric",
+    "save_project_manuscript",
+    "save_manuscript_review",
+}
 
 
 async def _exercise_workspace(api, token, author, reader, pid, sid, has_workflow):
@@ -603,6 +610,7 @@ async def _exercise(tmp_path, port, sid, password, python):
         has_logic = has_agent and "research_logic" in capabilities
         has_workflow = has_agent and "research_workflow" in capabilities
         has_graph = {"search", "graph_agentic"} <= capabilities
+        has_manuscript = {"research_projects", "research_manuscript"} <= capabilities
         if os.getenv("JH_TEST_CODEX") == "1":
             from tests.integration.codex_runtime import exercise_codex
 
@@ -618,6 +626,7 @@ async def _exercise(tmp_path, port, sid, password, python):
                 has_logic,
                 has_workflow,
                 has_graph,
+                has_manuscript,
             )
         async with (
             _stdio(tmp_path, url, tokens[0]) as author,
@@ -634,10 +643,12 @@ async def _exercise(tmp_path, port, sid, password, python):
                     - LOGIC_TOOLS
                     - WORKFLOW_TOOLS
                     - GRAPH_TOOLS
+                    - MANUSCRIPT_TOOLS
                 )
                 == 19
             )
             assert tools & WORKFLOW_TOOLS == (WORKFLOW_TOOLS if has_workflow else set())
+            assert tools & MANUSCRIPT_TOOLS == (MANUSCRIPT_TOOLS if has_manuscript else set())
             assert tools & GRAPH_TOOLS == (GRAPH_TOOLS if has_graph else set())
             assert tools & LOGIC_TOOLS == (LOGIC_TOOLS if has_logic else set())
             assert tools & BENCHMARK_TOOLS == (BENCHMARK_TOOLS if has_benchmarks else set())

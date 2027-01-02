@@ -187,5 +187,9 @@ class JiphyeonjeonClient:
                 )
             ) from exc
 
-        raise_for_http_error(response, operation)
+        try:
+            raise_for_http_error(response, operation)
+        except McpError as exc:
+            exc.error.data = {"status": response.status_code}
+            raise
         return response
