@@ -178,6 +178,30 @@ RESEARCH_LOGIC = OperationRequirement(
     ),
 )
 
+_MANUSCRIPT = "/api/me/research-projects/{project_id}/manuscript"
+MANUSCRIPT_OPERATIONS = (
+    OperationRequirement("get", _MANUSCRIPT),
+    OperationRequirement(
+        "put",
+        _MANUSCRIPT,
+        request_fields=frozenset(
+            {"document_id", "profile", "message", "claims", "checklist", "responses", "blind"}
+        ),
+    ),
+    OperationRequirement("get", _MANUSCRIPT + "/rubric"),
+    OperationRequirement(
+        "post",
+        _MANUSCRIPT + "/rounds",
+        request_fields=frozenset({"revision", "confirm", "team", "label", "summary", "findings"}),
+    ),
+    # The draft text itself lives in the document store.
+    OperationRequirement(
+        "post", "/api/documents", request_fields=frozenset({"title", "pages", "page_count"})
+    ),
+    OperationRequirement("get", "/api/documents/{document_id}/pages/{page}"),
+    OperationRequirement("delete", "/api/documents/{document_id}"),
+)
+
 
 def _resolve_schema(document: dict[str, Any], schema: Any) -> dict[str, Any]:
     if not isinstance(schema, dict):
@@ -264,6 +288,9 @@ def validate_openapi_contract(document: dict[str, Any]) -> list[str]:
 
     if has_workflow:
         operations += (RESEARCH_WORKFLOW,)
+
+    if any(req.path in paths for req in MANUSCRIPT_OPERATIONS if req.path.startswith(_MANUSCRIPT)):
+        operations += MANUSCRIPT_OPERATIONS
 
     for requirement in operations:
         path_item = paths.get(requirement.path)

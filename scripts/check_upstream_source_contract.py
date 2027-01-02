@@ -102,7 +102,19 @@ RESEARCH_WORKFLOW_OPERATIONS = (
 RESEARCH_LOGIC_OPERATIONS = (
     SourceOperation("routers/research_logic.py", "router", "post", "/check", "ArgumentRequest"),
 )
+MANUSCRIPT_OPERATIONS = (
+    SourceOperation("routers/project_manuscript.py", "router", "get", ""),
+    SourceOperation("routers/project_manuscript.py", "router", "put", "", "Record"),
+    SourceOperation("routers/project_manuscript.py", "router", "get", "/rubric"),
+    SourceOperation("routers/project_manuscript.py", "router", "post", "/rounds", "Round"),
+    SourceOperation("routers/documents.py", "router", "post", "/documents", "DocumentBody"),
+    SourceOperation(
+        "routers/documents.py", "router", "get", "/documents/{document_id}/pages/{page}"
+    ),
+    SourceOperation("routers/documents.py", "router", "delete", "/documents/{document_id}"),
+)
 ME_ROUTERS = {
+    "routers/project_manuscript.py": "project_manuscript_router",
     "routers/research_workflow.py": "research_workflow_router",
     "routers/research_logic.py": "research_logic_router",
     "routers/research_projects.py": "project_router",
@@ -240,6 +252,8 @@ def extract_contract(root: Path) -> tuple[dict[str, Any], list[str]]:
         operations += RESEARCH_LOGIC_OPERATIONS
     if (root / "routers/research_workflow.py").is_file():
         operations += RESEARCH_WORKFLOW_OPERATIONS
+    if (root / "routers/project_manuscript.py").is_file():
+        operations += MANUSCRIPT_OPERATIONS
     for operation in operations:
         path = root / operation.file
         try:

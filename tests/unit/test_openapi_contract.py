@@ -158,3 +158,23 @@ def test_optional_workflow_requires_a_bound_scope_without_exposing_advance() -> 
     ]
     del document["paths"][path]
     assert validate_openapi_contract(document) == []
+
+
+def test_optional_manuscript_requires_every_operation_the_adapter_calls() -> None:
+    path = "/api/me/research-projects/{project_id}/manuscript"
+    document = _fixture()
+    del document["components"]["schemas"]["Round"]["properties"]["findings"]
+    assert validate_openapi_contract(document) == [
+        f"POST {path}/rounds request schema missing fields: findings"
+    ]
+    document = _fixture()
+    del document["paths"][path + "/rubric"]
+    del document["paths"]["/api/documents/{document_id}/pages/{page}"]
+    assert validate_openapi_contract(document) == [
+        f"missing operation: GET {path}/rubric",
+        "missing operation: GET /api/documents/{document_id}/pages/{page}",
+    ]
+    # Older servers have a document store but no manuscript record.
+    del document["paths"][path]
+    del document["paths"][path + "/rounds"]
+    assert validate_openapi_contract(document) == []
